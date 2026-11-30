@@ -1,5 +1,8 @@
 const subjectModal = require("../models/subjectModel");
+const chapterModel = require("../models/chapterModal");
+const materialModal = require("../models/materialModal");
 const classMemberShipModel = require("../models/classMembershipModel");
+const classModel = require("../models/classModel");
 const redis = require('../db/redis')
 // 1. Create Subject Controller
 const createSubject = async (req, res) => {
@@ -62,8 +65,11 @@ const getDashboardSubjects = async (userId, isTeacher) => {
       .lean();
     personal.forEach((s) => (s.type = "personal"));
 
+    const myClasses = await classModel.find({ teacherId: userId }).select("_id").lean();
+    const myClassIds = myClasses.map((c) => c._id);
+
     const classSubjects = await subjectModal
-      .find({ teacherId: userId, classId: { $ne: null } })
+      .find({ teacherId: userId, classId: { $in: myClassIds } })
       .sort({ createdAt: -1 })
       .limit(2)
       .lean();
@@ -215,11 +221,18 @@ const deleteSubject = async (req, res) => {
       return res.status(404).json({ message: "Subject not found" });
     }
 
+    await Promise.all([
+      chapterModel.deleteMany({ subjectId: subject._id }),
+      materialModal.deleteMany({ subjectId: subject._id }),
+    ]);
+
     await redis.del(`subject:dashboard:${userId}`)
 
     const keys = await redis.keys(`subject:${userId}:*`)
-    if (keys.length > 0) {
-      await redis.del(keys);
+    const matKeys = await redis.keys(`material:${userId}:*`)
+    const allKeys = [...keys, ...matKeys];
+    if (allKeys.length > 0) {
+      await redis.del(allKeys);
     }
 
     res.status(200).json({ message: "Subject deleted successfully" });

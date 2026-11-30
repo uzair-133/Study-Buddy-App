@@ -1,6 +1,8 @@
 const fs = require("fs");
 const materialModal = require("../models/materialModal");
 const chapterModel = require("../models/chapterModal");
+const subjectModel = require("../models/subjectModel");
+const classModel = require("../models/classModel");
 const { uploadFileStream } = require("../services/storage.service");
 const geminiService = require("../services/gemini.service");
 const redis = require("../db/redis");
@@ -86,9 +88,24 @@ const getMaterial = async (req, res) => {
     if (subjectId) filter.subjectId = subjectId;
     if (category) filter.category = category;
 
-    // Agar specific chapter/subject na ho to sirf user ke apne materials laye
+    // Agar specific chapter/subject na ho to sirf user ke active subjects ke materials laye
     if (!chapterId && !subjectId) {
+      const userSubjects = await subjectModel
+        .find({ $or: [{ studentId: userId }, { teacherId: userId }] })
+        .select("_id classId")
+        .lean();
+      const classIds = userSubjects.map((s) => s.classId).filter(Boolean);
+      const validClassIds = new Set(
+        (await classModel.find({ _id: { $in: classIds } }).select("_id").lean()).map((c) =>
+          String(c._id)
+        )
+      );
+      const validSubjectIds = userSubjects
+        .filter((s) => !s.classId || validClassIds.has(String(s.classId)))
+        .map((s) => s._id);
+
       filter.$or = [{ studentId: userId }, { teacherId: userId }];
+      filter.subjectId = { $in: validSubjectIds };
     }
 
     // Pagination Validation

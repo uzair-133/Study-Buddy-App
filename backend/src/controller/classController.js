@@ -1,13 +1,18 @@
 const mongoose = require("mongoose");
 const classModel = require("../models/classModel");
 const classMemberShipModel = require("../models/classMembershipModel");
+const subjectModel = require("../models/subjectModel");
+const chapterModel = require("../models/chapterModal");
+const materialModel = require("../models/materialModal");
 const { generateJoinCode } = require("../utils/generateJoinCode");
 const redis = require("../db/redis");
 
 const clearStudentClassCache = async (userId) => {
   await redis.del(`class:joined:${userId}`);
   await redis.del(`subject:dashboard:${userId}`);
-  const keys = await redis.keys(`subject:${userId}:*`);
+  const subKeys = await redis.keys(`subject:${userId}:*`);
+  const matKeys = await redis.keys(`material:${userId}:*`);
+  const keys = [...subKeys, ...matKeys];
   if (keys.length > 0) {
     await redis.del(keys);
   }
@@ -227,9 +232,25 @@ const deleteClass = async (req, res) => {
       });
     }
 
-    const memberships = await classMemberShipModel.find({ classId }).select("studentId").lean();
-    await classMemberShipModel.deleteMany({ classId });
-    await Promise.all(memberships.map((m) => clearStudentClassCache(m.studentId)));
+    const [memberships, classSubjects] = await Promise.all([
+      classMemberShipModel.find({ classId }).select("studentId").lean(),
+      subjectModel.find({ classId }).select("_id").lean(),
+    ]);
+    const subIds = classSubjects.map((s) => s._id);
+    await Promise.all([
+      classMemberShipModel.deleteMany({ classId }),
+      subjectModel.deleteMany({ classId }),
+      ...(subIds.length > 0
+        ? [
+            chapterModel.deleteMany({ subjectId: { $in: subIds } }),
+            materialModel.deleteMany({ subjectId: { $in: subIds } }),
+          ]
+        : []),
+    ]);
+    await Promise.all([
+      clearStudentClassCache(teacherId),
+      ...memberships.map((m) => clearStudentClassCache(m.studentId)),
+    ]);
 
     return res.status(200).json({
       success: true,

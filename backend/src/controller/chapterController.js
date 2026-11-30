@@ -1,4 +1,5 @@
 const chapterModel = require('../models/chapterModal');
+const materialModal = require('../models/materialModal');
 
 const redis = require('../db/redis')
 
@@ -161,11 +162,15 @@ const deleteChapter = async (req, res) => {
             return res.status(404).json({ message: "Chapter not found" });
         }
         const subjectId = chapter.subjectId;
-        await chapter.deleteOne();
+        await Promise.all([
+            chapter.deleteOne(),
+            materialModal.deleteMany({ chapterId: chapter._id }),
+        ]);
 
         const keys = await redis.keys(`chapter:${subjectId}:*`);
         const userKeys = await redis.keys(`chapter:${userId}:*`);
-        const allKeys = [...keys, ...userKeys];
+        const matKeys = await redis.keys(`material:${userId}:*`);
+        const allKeys = [...keys, ...userKeys, ...matKeys];
         if (allKeys.length > 0) {
             await redis.del(allKeys);
         }
