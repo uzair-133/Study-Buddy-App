@@ -1,5 +1,6 @@
 const mongoose = require('mongoose')
 const taskModal = require('../models/taskModal')
+const redis = require('../db/redis')
 
 
 
@@ -16,6 +17,7 @@ const createtask = async (req, res) => {
       studentId: req.user.id
     })
 
+    await redis.del(`task:stats:${req.user.id}`)
     res.status(201).json({ message: "Task Added Successfully", task })
   } catch (err) {
     res.status(500).json({ message: "internal server error", err })
@@ -35,6 +37,12 @@ const getTask = async (req, res) => {
 
 const getTaskStats = async(req,res)=> {
   try{
+    const cacheKey = `task:stats:${req.user.id}`
+    const cached = await redis.get(cacheKey)
+    if (cached) {
+      return res.status(200).json(JSON.parse(cached))
+    }
+
      const taskStats = await taskModal.aggregate([
       {
        $match:{
@@ -62,10 +70,12 @@ const getTaskStats = async(req,res)=> {
 
   ])
   const stats = taskStats[0] || { completedTask: 0, upComingTask: 0, totalTasks: 0 };
-  res.status(200).json({
+  const responseData = {
     message:"Get Task Stats",
      taskStats: stats,
-  })
+  }
+  await redis.set(cacheKey, JSON.stringify(responseData), "EX", 300)
+  res.status(200).json(responseData)
   }
   catch(err){
     res.status(500).json({
@@ -87,6 +97,7 @@ const updateTask = async (req, res) => {
 
     task.isCompleted = !task.isCompleted
     await task.save()
+    await redis.del(`task:stats:${req.user.id}`)
 
     res.status(200).json({ message: "Task updated successfully", task })
   } catch (err) {
@@ -107,6 +118,7 @@ const deleteTask = async (req, res) => {
     }
 
     await task.deleteOne()
+    await redis.del(`task:stats:${req.user.id}`)
     res.status(200).json({ message: "Task deleted successfully" })
   } catch (err) {
     res.status(500).json({ message: "Internal server error" })

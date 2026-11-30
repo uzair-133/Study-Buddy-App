@@ -20,7 +20,6 @@ const classRoutes = require("./routes/classRoutes");
 const cors = require("cors");
 const mongoose = require("mongoose");
 const ConnectToDb = require("./db/db");
-const redis = require("./db/redis");
 
 app.use(async (req, res, next) => {
   await ConnectToDb();
@@ -91,12 +90,10 @@ app.use("/api/class", classRoutes);
 app.get("/", async (req, res) => {
   await ConnectToDb();
   const isDbConnected = mongoose.connection.readyState === 1;
-  const redisStatus = await redis.getStatus();
   res.status(200).json({
     status: "success",
     message: "StudyBuddy Backend API is running successfully on Vercel!",
     database: isDbConnected ? "Connected" : "Disconnected",
-    redis: redisStatus,
   });
 });
 

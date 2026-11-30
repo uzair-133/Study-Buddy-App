@@ -447,6 +447,12 @@ const askAssistant = async (req, res) => {
 const getQuizStats = async (req, res) => {
   try {
     const userId = req.user.id || req.user._id;
+    const cacheKey = `quiz:${userId}:stats`;
+    const cached = await redis.get(cacheKey);
+    if (cached) {
+      return res.status(200).json(JSON.parse(cached));
+    }
+
     const userObjId = new mongoose.Types.ObjectId(userId);
 
     const stats = await quizModel.aggregate([
@@ -502,11 +508,14 @@ const getQuizStats = async (req, res) => {
       highestScore: 0,
     };
 
-    return res.status(200).json({
+    const responseData = {
       success: true,
       message: "Quiz stats fetched successfully",
       stats: result,
-    });
+    };
+    await redis.set(cacheKey, JSON.stringify(responseData), "EX", 300);
+
+    return res.status(200).json(responseData);
   } catch (error) {
     console.error("Error in getQuizStats:", error);
     return res.status(500).json({

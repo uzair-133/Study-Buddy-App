@@ -33,8 +33,10 @@ const createChapter = async (req, res) => {
         });
 
         const keys = await redis.keys(`chapter:${subjectId}:*`);
-        if (keys.length > 0) {
-            await redis.del(keys);
+        const userKeys = await redis.keys(`chapter:${userId}:*`);
+        const allKeys = [...keys, ...userKeys];
+        if (allKeys.length > 0) {
+            await redis.del(allKeys);
         }
 
 
@@ -95,7 +97,7 @@ const getChapter = async (req, res) => {
         const page = Number(pageQuery ?? 1);
         const limit = Number(limitQuery ?? 10);
         const skip = (page - 1) * limit;
-        const cacheKey = `chapter:${subjectId}:${page}:${limit}`;
+        const cacheKey = `chapter:${subjectId || userId}:${page}:${limit}`;
         const cached = await redis.get(cacheKey)
         if (cached) {
             return res.status(200).json(JSON.parse(cached))
@@ -162,8 +164,10 @@ const deleteChapter = async (req, res) => {
         await chapter.deleteOne();
 
         const keys = await redis.keys(`chapter:${subjectId}:*`);
-        if (keys.length > 0) {
-            await redis.del(keys);
+        const userKeys = await redis.keys(`chapter:${userId}:*`);
+        const allKeys = [...keys, ...userKeys];
+        if (allKeys.length > 0) {
+            await redis.del(allKeys);
         }
 
         res.status(200).json({ message: "Chapter deleted successfully" });

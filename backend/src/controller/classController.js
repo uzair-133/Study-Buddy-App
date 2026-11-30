@@ -2,6 +2,16 @@ const mongoose = require("mongoose");
 const classModel = require("../models/classModel");
 const classMemberShipModel = require("../models/classMembershipModel");
 const { generateJoinCode } = require("../utils/generateJoinCode");
+const redis = require("../db/redis");
+
+const clearStudentClassCache = async (userId) => {
+  await redis.del(`class:joined:${userId}`);
+  await redis.del(`subject:dashboard:${userId}`);
+  const keys = await redis.keys(`subject:${userId}:*`);
+  if (keys.length > 0) {
+    await redis.del(keys);
+  }
+};
 
 
 
@@ -78,6 +88,7 @@ const joinClass = async (req, res) => {
       studentId,
       classId: targetedClass._id,
     });
+    await clearStudentClassCache(studentId);
     return res.status(200).json({
       success: true,
       message: `${targetedClass.className} class joined successfully!`,
@@ -131,6 +142,13 @@ const getJoinedClass = async (req, res) => {
         message: "StudentId Is required",
       });
     }
+
+    const cacheKey = `class:joined:${studentId}`;
+    const cached = await redis.get(cacheKey);
+    if (cached) {
+      return res.status(200).json(JSON.parse(cached));
+    }
+
     const allJoined = await classMemberShipModel
       .find({ studentId })
       .populate({
@@ -140,12 +158,15 @@ const getJoinedClass = async (req, res) => {
       .sort({ createdAt: -1 })
       .lean();
 
-    return res.status(200).json({
+    const responseData = {
       success: true,
       message: "Joined Classes successfully fetched",
       count: allJoined.length,
       data: allJoined,
-    });
+    };
+    await redis.set(cacheKey, JSON.stringify(responseData), "EX", 300);
+
+    return res.status(200).json(responseData);
   } catch (err) {
     console.error("Get Joined Class Error:", err);
     return res.status(500).json({
@@ -173,6 +194,7 @@ const leaveClass = async (req, res) => {
           "you are not a member of this class this class is already leave",
       });
     }
+    await clearStudentClassCache(studentId);
     return res.status(200).json({
       success: true,
       message: "Class successfully left",
@@ -205,7 +227,9 @@ const deleteClass = async (req, res) => {
       });
     }
 
+    const memberships = await classMemberShipModel.find({ classId }).select("studentId").lean();
     await classMemberShipModel.deleteMany({ classId });
+    await Promise.all(memberships.map((m) => clearStudentClassCache(m.studentId)));
 
     return res.status(200).json({
       success: true,
