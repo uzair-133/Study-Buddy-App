@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import api from '../../../api/axios';
-import { FileText, Eye, Trash2, Loader2, ExternalLink } from 'lucide-react';
+import { FileText, Eye, Trash2, Loader2, Sparkles } from 'lucide-react';
 import { openFileViewer } from '../../../utils/fileViewer';
 
 const formatTimeAgo = (dateString) => {
@@ -18,7 +18,7 @@ const formatTimeAgo = (dateString) => {
   return `Uploaded ${diffInDays} day${diffInDays > 1 ? 's' : ''} ago`;
 };
 
-const MaterialFile = ({ material, onDelete }) => {
+const MaterialFile = ({ material, onDelete, onSummarize, isSummarizing = false }) => {
   const [deleting, setDeleting] = useState(false);
 
   const handleDelete = async () => {
@@ -63,26 +63,46 @@ const MaterialFile = ({ material, onDelete }) => {
         </div>
       </div>
 
-      {/* Action Buttons: View & Delete */}
-      <div className="flex items-center gap-2 mt-4 pt-3 border-t border-line/60">
+      {/* Action Buttons: View, AI Summarize & Delete */}
+      <div className="flex items-center gap-1.5 mt-4 pt-3 border-t border-line/60">
         <button
           onClick={handleView}
-          className="flex-1 flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-lg text-xs font-semibold bg-paper text-violet hover:bg-violet hover:text-white transition-colors cursor-pointer"
+          className="flex-1 min-w-0 flex items-center justify-center gap-1.5 py-1.5 px-2.5 rounded-lg text-xs font-semibold bg-paper text-violet hover:bg-violet hover:text-white transition-colors cursor-pointer"
         >
-          <Eye size={14} />
+          <Eye size={14} className="shrink-0" />
           <span>View</span>
         </button>
 
+        {onSummarize && (
+          <div className="relative group/ai shrink-0">
+            <button
+              onClick={() => onSummarize(material)}
+              disabled={isSummarizing}
+              className="flex items-center justify-center p-2 rounded-lg text-xs font-semibold bg-violet/10 text-violet hover:bg-violet hover:text-white transition-colors disabled:opacity-60 cursor-pointer"
+              aria-label="Summarize with AI"
+            >
+              {isSummarizing ? <Loader2 size={14} className="animate-spin" /> : <Sparkles size={14} />}
+            </button>
+            <span className="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-1.5 px-2 py-1 rounded-md bg-ink text-white text-[11px] font-medium whitespace-nowrap opacity-0 group-hover/ai:opacity-100 transition-opacity shadow-sm z-20">
+              {isSummarizing ? 'Summarizing...' : 'Summarize your file with AI'}
+            </span>
+          </div>
+        )}
+
         {onDelete && (
-          <button
-            onClick={handleDelete}
-            disabled={deleting}
-            className="flex items-center justify-center gap-1 py-1.5 px-3 rounded-lg text-xs font-semibold bg-coral/10 text-coral hover:bg-coral hover:text-white transition-colors disabled:opacity-50 cursor-pointer"
-            title="Delete Material"
-          >
-            {deleting ? <Loader2 size={14} className="animate-spin" /> : <Trash2 size={14} />}
-            <span>{deleting ? 'Deleting...' : 'Delete'}</span>
-          </button>
+          <div className="relative group/del shrink-0">
+            <button
+              onClick={handleDelete}
+              disabled={deleting}
+              className="flex items-center justify-center p-2 rounded-lg text-xs font-semibold bg-coral/10 text-coral hover:bg-coral hover:text-white transition-colors disabled:opacity-50 cursor-pointer"
+              aria-label="Delete Material"
+            >
+              {deleting ? <Loader2 size={14} className="animate-spin" /> : <Trash2 size={14} />}
+            </button>
+            <span className="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-1.5 px-2 py-1 rounded-md bg-ink text-white text-[11px] font-medium whitespace-nowrap opacity-0 group-hover/del:opacity-100 transition-opacity shadow-sm z-20">
+              {deleting ? 'Deleting...' : 'Delete'}
+            </span>
+          </div>
         )}
       </div>
 

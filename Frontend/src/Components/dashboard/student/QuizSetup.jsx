@@ -1,13 +1,16 @@
 import React from "react";
-import { Plus, File, X, Target, MessageSquare, Loader2, Sparkles } from "lucide-react";
+import { Plus, File, X, Target, MessageSquare, Layers, Loader2, Sparkles } from "lucide-react";
 
 const QuizSetup = ({
   subjects,
   chapters,
+  materials = [],
   selectedSubject,
   setSelectedSubject,
   selectedChapter,
   setSelectedChapter,
+  selectedMaterial,
+  setSelectedMaterial,
   customFile,
   setCustomFile,
   customText,
@@ -73,6 +76,26 @@ const QuizSetup = ({
               </select>
             </div>
           </div>
+
+          {selectedChapter && materials.length > 0 && (
+            <div className="mb-3">
+              <label className="block text-xs font-sans text-ink-soft mb-1">
+                Specific Topic / File (Optional)
+              </label>
+              <select
+                value={selectedMaterial}
+                onChange={(e) => setSelectedMaterial(e.target.value)}
+                className="w-full px-4 py-3 rounded-xl border border-line bg-white text-ink text-xs sm:text-sm font-sans focus:outline-none focus:ring-2 focus:ring-violet/40 focus:border-violet"
+              >
+                <option value="">-- Latest Chapter Material --</option>
+                {materials.map((m) => (
+                  <option key={m._id} value={m._id}>
+                    {m.fileName} ({m.category})
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
 
           {/* Direct File Upload */}
           <div>
@@ -148,10 +171,11 @@ const QuizSetup = ({
           <label className="block font-display font-semibold text-base text-ink mb-2">
             3. Select Quiz Format
           </label>
-          <div className="grid grid-cols-1 gap-2 md:grid md:grid-cols-2 md:gap-3">
+          <div className="grid grid-cols-1 gap-2 md:grid-cols-3 md:gap-3">
             {[
               { id: "mcq", label: "MCQs Mode", icon: Target, desc: "Multiple choice with score test" },
-              { id: "question", label: "Questions Only", icon: MessageSquare, desc: "Study questions + AI Assistant" }
+              { id: "question", label: "Questions Only", icon: MessageSquare, desc: "Study questions + AI Assistant" },
+              { id: "flashcards", label: "Flashcards", icon: Layers, desc: "3D flip cards for fast recall" }
             ].map((item) => {
               const IconComp = item.icon;
               return (
@@ -209,12 +233,12 @@ const QuizSetup = ({
             {loading ? (
               <>
                 <Loader2 className="w-4 h-4 animate-spin" />
-                <span>Generating Quiz...</span>
+                <span>{mode === "flashcards" ? "Generating Flashcards..." : "Generating Quiz..."}</span>
               </>
             ) : (
               <>
                 <Sparkles className="w-4 h-4" />
-                <span>Generate Quiz Now</span>
+                <span>{mode === "flashcards" ? "Generate Flashcards Now" : "Generate Quiz Now"}</span>
               </>
             )}
           </button>

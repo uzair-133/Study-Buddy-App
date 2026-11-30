@@ -5,6 +5,7 @@ import YourSubject from "./YourSubject";
 import YourStudyPlanner from "./YourStudyPlanner";
 import YourExamPrep from "./YourExamPrep";
 import YourQuiz from "./YourQuiz";
+import QuizPerformanceCard from "./QuizPerformanceCard";
 
 const MainBento = () => {
   const location = useLocation();
@@ -44,17 +45,25 @@ const MainBento = () => {
         </div>
 
         {loading ? (
-          <p className="text-sm text-ink-soft">Loading subjects...</p>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            {[1, 2].map((n) => (
+              <div key={n} className="bg-white border border-line rounded-2xl p-4 animate-pulse space-y-3">
+                <div className="h-5 w-32 bg-paper rounded-md" />
+                <div className="h-3.5 w-24 bg-paper/70 rounded-md" />
+                <div className="h-5 w-20 bg-paper rounded-full" />
+              </div>
+            ))}
+          </div>
         ) : error ? (
           <p className="text-sm text-coral">{error}</p>
         ) : subjects.length > 0 ? (
-          <div className="grid grid-cols-1 gap-2 xs:grid xs:grid-cols-2 sm:grid sm:grid-cols-2 md:grid md:grid-cols-3 md:gap-3 lg:grid lg:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             {subjects.map((e, index) => {
               return <YourSubject key={e._id || index} {...e} />;
             })}
           </div>
         ) : (
-          <div className="bg-white border border-gray-200 rounded-2xl p-6 text-center text-sm text-ink-soft">
+          <div className="bg-white border border-line rounded-2xl p-6 text-center text-sm text-ink-soft">
             No subjects added yet. Create your first subject or join a class!
           </div>
         )}
@@ -64,6 +73,7 @@ const MainBento = () => {
       <div className="">
         <YourStudyPlanner />
         <YourExamPrep />
+        {basePath === '/student' && <QuizPerformanceCard />}
       </div>
     </main>
   );

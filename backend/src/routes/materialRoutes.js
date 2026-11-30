@@ -1,6 +1,12 @@
 const express = require("express");
 const router = express.Router();
-const { uploadMaterial, getMaterial, deleteMaterial } = require("../controller/materialController");
+const {
+  uploadMaterial,
+  getMaterial,
+  deleteMaterial,
+  summarizeChapterMaterials,
+  summarizeMaterialFile,
+} = require("../controller/materialController");
 const multer = require("multer");
 const path = require("path");
 const os = require("os");
@@ -44,5 +50,11 @@ router.get("/materials", authMiddleware.authStudent, getMaterial);
 
 // DELETE /api/material/materials/:materialId
 router.delete("/materials/:materialId", authMiddleware.authStudent, deleteMaterial);
+
+// POST /api/material/summarize/:chapterId
+router.post("/summarize/:chapterId", authMiddleware.authStudent, summarizeChapterMaterials);
+
+// POST /api/material/summarize-file/:materialId
+router.post("/summarize-file/:materialId", authMiddleware.authStudent, summarizeMaterialFile);
 
 module.exports = router;

@@ -10,7 +10,15 @@ createRoot(document.getElementById('root')).render(
   <StrictMode>
     <UserProvider>
       <App />
-        <ToastContainer />
+        <ToastContainer
+          position="top-right"
+          autoClose={2800}
+          newestOnTop
+          closeOnClick
+          pauseOnHover
+          theme="light"
+          toastClassName="!rounded-2xl !font-sans !text-sm !shadow-lg !border !border-line"
+        />
     </UserProvider>
   </StrictMode>,
 )

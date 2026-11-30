@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react'
 import api from '../../../api/axios'
 import { Plus, LogOut, BookOpen, GraduationCap, ArrowRight } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
+import { toast } from 'react-toastify'
 
 const StudentJoinedClass = () => {
   const [joinedClasses, setJoinedClasses] = useState([])
@@ -54,6 +55,7 @@ const StudentJoinedClass = () => {
       )
 
       if (res.data.success) {
+        toast.success(res.data.message || 'Class joined successfully!')
         setJoinCode('')
         setIsModalOpen(false)
         // Refresh list
@@ -75,8 +77,9 @@ const StudentJoinedClass = () => {
     try {
       await api.delete(`/api/class/leaveClass/${classId}`, { withCredentials: true })
       setJoinedClasses((prev) => prev.filter((item) => (item.classId?._id || item.classId) !== classId))
+      toast.success('Class left successfully')
     } catch (err) {
-      alert(err.response?.data?.message || 'Failed to leave class')
+      toast.error(err.response?.data?.message || 'Failed to leave class')
     }
   }
 

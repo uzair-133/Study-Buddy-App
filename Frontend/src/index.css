@@ -27,14 +27,20 @@
 @keyframes sbBlink {
   50% { opacity: 0; }
 }
-@layer base{
-    body{
-        background-color: white;
-    }
-}
-@layer components {
-  .input-field{
-    @apply focus:outline-none focus:ring-2 focus:ring-violet/40 focus:border-violet px-5 py-2 border border-gray-300 rounded-[10px] bg-paper
-  }
 
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+  body {
+    background-color: white;
+    color: #241B3A;
+    font-family: var(--font-sans);
+  }
+}
+
+@layer components {
+  .input-field {
+    @apply focus:outline-none focus:ring-2 focus:ring-violet/30 focus:border-violet px-4 py-2.5 border border-line rounded-xl bg-paper/70 text-ink text-sm transition-all;
+  }
 }

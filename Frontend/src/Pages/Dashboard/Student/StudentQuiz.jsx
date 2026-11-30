@@ -5,6 +5,8 @@ import { Sparkles, XCircle, X } from "lucide-react";
 import QuizSetup from "../../../Components/dashboard/student/QuizSetup";
 import ActiveQuiz from "../../../Components/dashboard/student/ActiveQuiz";
 import HistoryQuiz from "../../../Components/dashboard/student/HistoryQuiz";
+import FlashcardsView from "../../../Components/dashboard/student/FlashcardsView";
+import { toast } from "react-toastify";
 
 const StudentQuiz = () => {
   const location = useLocation();
@@ -15,8 +17,10 @@ const StudentQuiz = () => {
   // Setup form states
   const [subjects, setSubjects] = useState([]);
   const [chapters, setChapters] = useState([]);
+  const [materials, setMaterials] = useState([]);
   const [selectedSubject, setSelectedSubject] = useState("");
   const [selectedChapter, setSelectedChapter] = useState("");
+  const [selectedMaterial, setSelectedMaterial] = useState("");
   const [customFile, setCustomFile] = useState(null);
   const [difficulty, setDifficulty] = useState("medium"); // 'easy' | 'medium' | 'difficult'
   const [mode, setMode] = useState("mcq"); // 'mcq' | 'question'
@@ -28,8 +32,9 @@ const StudentQuiz = () => {
   const [loadingChapters, setLoadingChapters] = useState(false);
   const [error, setError] = useState("");
 
-  // Current active generated quiz
+  // Current active generated quiz & flashcards deck
   const [currentQuiz, setCurrentQuiz] = useState(null);
+  const [flashcardsDeck, setFlashcardsDeck] = useState(null);
 
   // MCQ state: student selected answers map { [questionIndex]: selectedOption }
   const [userAnswers, setUserAnswers] = useState({});
@@ -70,8 +75,31 @@ const StudentQuiz = () => {
     } else {
       setChapters([]);
       setSelectedChapter("");
+      setMaterials([]);
+      setSelectedMaterial("");
     }
   }, [selectedSubject]);
+
+  // 2b. Fetch Materials/Topics when Chapter changes
+  useEffect(() => {
+    if (!selectedChapter) {
+      setMaterials([]);
+      setSelectedMaterial("");
+      return;
+    }
+    const fetchChapterMaterials = async () => {
+      try {
+        const res = await api.get("/api/material/materials", {
+          params: { chapterId: selectedChapter, limit: 50 },
+        });
+        setMaterials(res.data?.materials || []);
+      } catch (err) {
+        console.error("Failed to load chapter materials:", err);
+      }
+    };
+    fetchChapterMaterials();
+    setSelectedMaterial("");
+  }, [selectedChapter]);
 
   const fetchSubjects = async () => {
     try {
@@ -133,11 +161,26 @@ const StudentQuiz = () => {
       const formData = new FormData();
       if (selectedSubject) formData.append("subjectId", selectedSubject);
       if (selectedChapter) formData.append("chapterId", selectedChapter);
+      if (selectedMaterial) formData.append("materialId", selectedMaterial);
       formData.append("difficulty", difficulty);
       formData.append("mode", mode);
       formData.append("questionCount", questionCount);
       if (customText) formData.append("content", customText);
       if (customFile) formData.append("file", customFile);
+
+      if (mode === "flashcards") {
+        const res = await api.post("/api/quiz/flashcards", formData, {
+          headers: { "Content-Type": "multipart/form-data" },
+        });
+        if (res.data?.success && res.data?.flashcards?.length > 0) {
+          setFlashcardsDeck(res.data);
+          setActiveTab("flashcards");
+          toast.success(res.data.cached ? "Loaded cached flashcards!" : "Flashcards generated!");
+        } else {
+          setError("Failed to generate flashcards. Please try again.");
+        }
+        return;
+      }
 
       const res = await api.post("/api/quiz/generate", formData, {
         headers: {
@@ -317,7 +360,10 @@ const StudentQuiz = () => {
   useEffect(() => {
     if (!location.state) return;
 
-    if (location.state.initialQuiz) {
+    if (location.state.initialFlashcards) {
+      setFlashcardsDeck(location.state.initialFlashcards);
+      setActiveTab("flashcards");
+    } else if (location.state.initialQuiz) {
       handleOpenFreshQuiz(location.state.initialQuiz);
     } else if (location.state.openQuizId) {
       const fetchAndOpenQuiz = async () => {
@@ -430,10 +476,13 @@ const StudentQuiz = () => {
           <QuizSetup
             subjects={subjects}
             chapters={chapters}
+            materials={materials}
             selectedSubject={selectedSubject}
             setSelectedSubject={setSelectedSubject}
             selectedChapter={selectedChapter}
             setSelectedChapter={setSelectedChapter}
+            selectedMaterial={selectedMaterial}
+            setSelectedMaterial={setSelectedMaterial}
             customFile={customFile}
             setCustomFile={setCustomFile}
             customText={customText}
@@ -471,6 +520,14 @@ const StudentQuiz = () => {
             sendingChat={sendingChat}
             handleAskAssistant={handleAskAssistant}
             handleSendChatForm={handleSendChatForm}
+          />
+        )}
+
+        {/* TAB 2B: FLASHCARDS VIEW */}
+        {activeTab === "flashcards" && flashcardsDeck && (
+          <FlashcardsView
+            deck={flashcardsDeck}
+            onBack={() => setActiveTab("setup")}
           />
         )}
 

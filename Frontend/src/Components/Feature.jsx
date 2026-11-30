@@ -37,14 +37,14 @@ const Feature = () => {
     return (
         <>
             <main id='features' className='w-[90%] mx-auto pt-10  sm:max-w-150 md:max-w-195 lg:max-w-280 '>
-                <section>
+                <section data-aos="fade-up">
                     <h1 className='text-2xl font-semibold font-sans md:text-3xl '>Built around how you actually study</h1>
-                    <p className='text-ink-soft'>Four pieces that work together — from the first day of class to the night before the exam.</p>
+                    <p className='text-ink-soft mt-1'>Four pieces that work together — from the first day of class to the night before the exam.</p>
                 </section>
                 <section className='grid sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-8 '>
                     {
                         Cardarr.map((e, index) => {
-                            return <FeatureCard key={index} {...e} />
+                            return <FeatureCard key={index} {...e} delay={index * 90} />
                         })
                     }
                 </section>

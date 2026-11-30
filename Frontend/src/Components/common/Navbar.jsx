@@ -1,63 +1,94 @@
-import React from 'react'
+import React, { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Menu } from "@boxicons/react"
+import { Menu, X, BookOpen } from 'lucide-react'
+
 const Navbar = () => {
+  const [menuOpen, setMenuOpen] = useState(false)
 
-  const ToggleMenuButton = () => {
-    const btn = document.getElementById('btn')
-    if (btn.classList.contains('hidden')) {
-      btn.classList.remove('hidden')
-    }
-    else {
-      btn.classList.add('hidden')
-    }
-  }
-  const ToggleMenuButtonClose = () => {
-    const btn = document.getElementById('btn')
-    if (btn.classList.contains('hidden')) {
-      btn.classList.remove('hidden')
-    }
-    else {
-      btn.classList.add('hidden')
-    }
-  }
   return (
-    <>
-      <div className='w-[90%] sm:max-w-150 md:max-w-195 lg:max-w-280   rounded-3xl mx-auto h-16  px-8 md:py-10 mt-8  relative bg-paper-raised flex items-center justify-between border-[0.5px] border-gray-300 '>
-        <div>
-          <Link onClick={ToggleMenuButtonClose} data-aos="fade-down" className='text-1xl sm:text-2xl font-display text-ink' to='/'>Study Buddy</Link>
-        </div>
-        <nav data-aos="fade-down" className='hidden md:flex items-center md:text-sm md:space-x-3 lg:space-x-5 lg:text-[17px]'>
-          <Link to='/#features' className=' font-sans text-ink-soft hover:text-violet'>Features</Link>
-          <Link to='#' className=' font-sans text-ink-soft hover:text-violet'>About</Link>
-          <Link to='/#how' className=' font-sans text-ink-soft hover:text-violet'>How its Works</Link>
+    <header className="sticky top-4 z-40 w-[90%] sm:max-w-150 md:max-w-195 lg:max-w-280 mx-auto">
+      <div className="rounded-2xl h-16 px-5 sm:px-7 bg-white/85 backdrop-blur-md flex items-center justify-between border border-line shadow-sm shadow-violet/5">
+        <Link
+          onClick={() => setMenuOpen(false)}
+          className="flex items-center gap-2.5 text-xl sm:text-2xl font-display font-semibold text-ink"
+          to="/"
+        >
+          <span className="w-8 h-8 rounded-xl bg-violet text-white flex items-center justify-center shadow-xs">
+            <BookOpen size={17} />
+          </span>
+          Study Buddy
+        </Link>
+
+        <nav className="hidden md:flex items-center gap-7 text-sm font-semibold font-sans">
+          <Link to="/#features" className="text-ink-soft hover:text-violet transition-colors">
+            Features
+          </Link>
+          <Link to="/#how" className="text-ink-soft hover:text-violet transition-colors">
+            How it works
+          </Link>
         </nav>
-        <div className='md:block hidden'>
-          <Link className='text-ink font-sans hover:text-violet' to='/login'><button>Log in</button></Link>
-          <Link className='ml-4 font-sans bg-violet px-4 py-3 rounded-full text-white' to='/signup'><button>Sign Up Free</button></Link>
+
+        <div className="hidden md:flex items-center gap-3">
+          <Link
+            to="/login"
+            className="text-ink font-sans font-semibold text-sm px-4 py-2 rounded-full hover:text-violet hover:bg-paper transition-colors"
+          >
+            Log in
+          </Link>
+          <Link
+            to="/signup"
+            className="font-sans font-semibold text-sm bg-violet hover:bg-violet/90 px-5 py-2.5 rounded-full text-white shadow-xs hover:shadow-md hover:shadow-violet/20 transition-all"
+          >
+            Sign Up Free
+          </Link>
         </div>
 
-        {/*  Mobile menu  */}
-        <button onClick={ToggleMenuButton} className='md:hidden block'>
-          <Menu />
+        <button
+          type="button"
+          onClick={() => setMenuOpen((prev) => !prev)}
+          className="md:hidden p-2 rounded-xl text-ink hover:bg-paper transition-colors cursor-pointer"
+          aria-label="Toggle navigation menu"
+        >
+          {menuOpen ? <X size={20} /> : <Menu size={20} />}
         </button>
-
-        <div id='btn' className=' absolute hidden transition-all  duration-300 ease-in-out
-              sm:max-w-150 h-55 mx-auto top-12 bottom-0 right-0 left-0 p-5 md:hidden  bg-paper-raised border border-line shadow-lg shadow-violet/10   '>
-          <nav className='md:hidden flex flex-col space-y-3'>
-
-            <Link to='/#features' onClick={ToggleMenuButtonClose} >Features</Link>
-            <Link to='#' onClick={ToggleMenuButtonClose} >About</Link>
-            <Link to='/#how' onClick={ToggleMenuButtonClose} >How its Works</Link>
-          </nav>
-          <div className='md:hidden  flex flex-col space-y-3'>
-            <Link onClick={ToggleMenuButtonClose} className='text-ink font-sans hover:text-violet' to='/login'><button>Log in</button></Link>
-            <Link onClick={ToggleMenuButtonClose} className=' font-sans bg-violet px-4 py-3 rounded-full text-white w-fit' to='/signup'><button>Sign Up Free</button></Link>
-          </div>
-        </div>
       </div>
 
-    </>
+      {menuOpen && (
+        <div className="md:hidden mt-2 rounded-2xl p-5 bg-white border border-line shadow-xl shadow-violet/10 flex flex-col gap-3">
+          <Link
+            to="/#features"
+            onClick={() => setMenuOpen(false)}
+            className="text-sm font-semibold text-ink-soft hover:text-violet py-1"
+          >
+            Features
+          </Link>
+          <Link
+            to="/#how"
+            onClick={() => setMenuOpen(false)}
+            className="text-sm font-semibold text-ink-soft hover:text-violet py-1"
+          >
+            How it works
+          </Link>
+          <hr className="border-line my-1" />
+          <div className="flex items-center gap-3">
+            <Link
+              to="/login"
+              onClick={() => setMenuOpen(false)}
+              className="flex-1 text-center text-sm font-semibold text-ink border border-line py-2.5 rounded-full hover:border-violet hover:text-violet transition-colors"
+            >
+              Log in
+            </Link>
+            <Link
+              to="/signup"
+              onClick={() => setMenuOpen(false)}
+              className="flex-1 text-center text-sm font-semibold bg-violet text-white py-2.5 rounded-full hover:bg-violet/90 transition-colors"
+            >
+              Sign Up Free
+            </Link>
+          </div>
+        </div>
+      )}
+    </header>
   )
 }
 

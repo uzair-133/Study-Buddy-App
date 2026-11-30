@@ -29,12 +29,17 @@ const {
   deleteQuiz,
   askAssistant,
   getQuizStats,
+  generateFlashcards,
 } = require("../controller/quizController");
 const { authStudent } = require("../middleware/authMiddleware");
 
 // Single endpoint for generating quizzes (MCQ or Question Only mode) with optional PDF file upload
 // /api/quiz/generate
 router.post("/generate", authStudent, uploadMiddleware, generateQuiz);
+
+// Generate AI flashcards
+// /api/quiz/flashcards
+router.post("/flashcards", authStudent, uploadMiddleware, generateFlashcards);
 
 // Ask AI Assistant follow-up question
 // /api/quiz/ask-assistant

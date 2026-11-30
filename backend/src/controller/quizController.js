@@ -28,6 +28,7 @@ const generateQuiz = async (req, res) => {
     const {
       subjectId,
       chapterId,
+      materialId,
       difficulty = "medium",
       mode = "mcq",
       questionCount = 10,
@@ -53,14 +54,19 @@ const generateQuiz = async (req, res) => {
     let mimeType = uploadedFile ? uploadedFile.mimetype : null;
     if (uploadedFile && !chapterName) chapterName = uploadedFile.originalname;
 
-    // 3. Agar direct file upload na ho to Chapter ki saved PDF ImageKit se fetch karein
-    if (!fileBuffer && chapterId) {
+    // 3. Agar direct file upload na ho to selected Material ya Chapter ki saved PDF ImageKit se fetch karein
+    if (!fileBuffer && (materialId || chapterId)) {
       try {
         const chapterMaterial = await materialModel
-          .findOne({ chapterId })
+          .findOne(materialId ? { _id: materialId } : { chapterId })
           .sort({ createdAt: -1 });
 
         if (chapterMaterial && chapterMaterial.fileUrl) {
+          if (materialId && chapterMaterial.fileName) {
+            chapterName = chapterName
+              ? `${chapterName} (${chapterMaterial.fileName})`
+              : chapterMaterial.fileName;
+          }
           const fileRes = await fetch(chapterMaterial.fileUrl);
           if (fileRes.ok) {
             const arrayBuf = await fileRes.arrayBuffer();
@@ -525,6 +531,125 @@ const getQuizStats = async (req, res) => {
   }
 };
 
+/**
+ * Generate AI Flashcards (from PDF upload, chapter material, or topic)
+ */
+const generateFlashcards = async (req, res) => {
+  try {
+    const {
+      subjectId,
+      chapterId,
+      materialId,
+      difficulty = "medium",
+      questionCount = 10,
+      content = "",
+    } = req.body;
+
+    const count = Math.min(Math.max(Number(questionCount) || 10, 3), 20);
+    const uploadedFile = req.file || (req.files && req.files[0]);
+
+    // Check Redis cache when generating from a saved chapter/material without custom file/text
+    const cacheTarget = materialId || chapterId;
+    const cacheKey =
+      cacheTarget && !uploadedFile && !content
+        ? `flashcards:${cacheTarget}:${String(difficulty).toLowerCase()}:${count}`
+        : null;
+
+    if (cacheKey) {
+      const cached = await redis.get(cacheKey);
+      if (cached) {
+        return res.status(200).json({
+          success: true,
+          cached: true,
+          ...JSON.parse(cached),
+        });
+      }
+    }
+
+    let subjectName = "";
+    let chapterName = "";
+    if (subjectId) {
+      const subject = await subjectModel.findById(subjectId).select("title").lean();
+      if (subject) subjectName = subject.title;
+    }
+    if (chapterId) {
+      const chapter = await chapterModel.findById(chapterId).select("title").lean();
+      if (chapter) chapterName = chapter.title;
+    }
+
+    let fileBuffer = uploadedFile ? uploadedFile.buffer : null;
+    let mimeType = uploadedFile ? uploadedFile.mimetype : null;
+    if (uploadedFile && !chapterName) chapterName = uploadedFile.originalname;
+
+    if (!fileBuffer && (materialId || chapterId)) {
+      try {
+        const chapterMaterial = await materialModel
+          .findOne(materialId ? { _id: materialId } : { chapterId })
+          .sort({ createdAt: -1 })
+          .lean();
+        if (chapterMaterial?.fileUrl) {
+          if (materialId && chapterMaterial.fileName) {
+            chapterName = chapterName
+              ? `${chapterName} (${chapterMaterial.fileName})`
+              : chapterMaterial.fileName;
+          }
+          const fileRes = await fetch(chapterMaterial.fileUrl);
+          if (fileRes.ok) {
+            const rawMime = (fileRes.headers.get("content-type") || "application/pdf")
+              .split(";")[0]
+              .trim();
+            if (["application/pdf", "image/jpeg", "image/png", "image/webp", "text/plain"].includes(rawMime)) {
+              fileBuffer = Buffer.from(await fileRes.arrayBuffer());
+              mimeType = rawMime;
+            }
+          }
+        }
+      } catch (fetchErr) {
+        console.warn("Flashcard material fetch warning:", fetchErr.message);
+      }
+    }
+
+    const textContent =
+      content ||
+      `Generate study flashcards about ${subjectName || "General Topic"} ${
+        chapterName ? "- " + chapterName : ""
+      }. Focus on core concepts and definitions.`;
+
+    const flashcards = await geminiService.generateFlashcardsContent({
+      textContent,
+      fileBuffer,
+      mimeType,
+      difficulty,
+      count,
+      subjectName,
+      chapterName,
+    });
+
+    const payload = {
+      subjectName: subjectName || "General",
+      chapterName: chapterName || (uploadedFile ? uploadedFile.originalname : "Custom Topic"),
+      difficulty: String(difficulty).toLowerCase(),
+      flashcards,
+    };
+
+    if (cacheKey) {
+      await redis.set(cacheKey, JSON.stringify(payload), "EX", 3600);
+    }
+
+    return res.status(200).json({
+      success: true,
+      cached: false,
+      ...payload,
+    });
+  } catch (error) {
+    console.error("Generate Flashcards Error:", error);
+    return res.status(500).json({
+      success: false,
+      message: error.message || "Failed to generate flashcards",
+    });
+  }
+};
+
 module.exports = {
   generateQuiz,
   submitQuizResult,
@@ -533,4 +658,5 @@ module.exports = {
   deleteQuiz,
   askAssistant,
   getQuizStats,
+  generateFlashcards,
 };

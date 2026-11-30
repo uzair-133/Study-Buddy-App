@@ -8,6 +8,7 @@ import {
   Loader2,
 } from "lucide-react";
 import { useNavigate, useLocation } from "react-router-dom";
+import { toast } from "react-toastify";
 import api from "../../../api/axios";
 
 const YourQuiz = () => {
@@ -18,10 +19,12 @@ const YourQuiz = () => {
   // State
   const [subjects, setSubjects] = useState([]);
   const [chapters, setChapters] = useState([]);
+  const [materials, setMaterials] = useState([]);
   const [selectedSubject, setSelectedSubject] = useState("");
   const [selectedChapter, setSelectedChapter] = useState("");
+  const [selectedMaterial, setSelectedMaterial] = useState("");
   const [difficulty, setDifficulty] = useState("medium"); // 'easy' | 'medium' | 'difficult'
-  const [mode, setMode] = useState("mcq"); // 'mcq' | 'question'
+  const [mode, setMode] = useState(""); // '' | 'mcq' | 'question' | 'flashcards'
   const [questionCount, setQuestionCount] = useState(10);
   const [recentQuizzes, setRecentQuizzes] = useState([]);
 
@@ -41,8 +44,24 @@ const YourQuiz = () => {
     } else {
       setChapters([]);
       setSelectedChapter("");
+      setMaterials([]);
+      setSelectedMaterial("");
     }
   }, [selectedSubject]);
+
+  // 2b. Fetch Materials when Chapter changes
+  useEffect(() => {
+    if (!selectedChapter) {
+      setMaterials([]);
+      setSelectedMaterial("");
+      return;
+    }
+    api
+      .get("/api/material/materials", { params: { chapterId: selectedChapter, limit: 50 } })
+      .then((res) => setMaterials(res.data?.materials || []))
+      .catch((err) => console.error("Failed to fetch materials in YourQuiz:", err));
+    setSelectedMaterial("");
+  }, [selectedChapter]);
 
   const fetchSubjects = async () => {
     try {
@@ -77,23 +96,44 @@ const YourQuiz = () => {
   };
 
   const handleGenerateQuiz = async () => {
+    const activeMode = mode || "mcq";
     setLoading(true);
     try {
+      if (activeMode === "flashcards") {
+        const res = await api.post("/api/quiz/flashcards", {
+          subjectId: selectedSubject || undefined,
+          chapterId: selectedChapter || undefined,
+          materialId: selectedMaterial || undefined,
+          difficulty,
+          questionCount: Number(questionCount) || 10,
+        });
+        if (res.data?.success && res.data?.flashcards?.length > 0) {
+          toast.success(res.data.cached ? "Loaded cached flashcards!" : "Flashcards generated!");
+          navigate(`${basePath}/quiz-generator`, {
+            state: { initialFlashcards: res.data },
+          });
+        }
+        return;
+      }
+
       const res = await api.post("/api/quiz/generate", {
         subjectId: selectedSubject || undefined,
         chapterId: selectedChapter || undefined,
+        materialId: selectedMaterial || undefined,
         difficulty,
-        mode,
+        mode: activeMode,
         questionCount: Number(questionCount) || 10,
       });
 
       if (res.data?.success && res.data?.quiz) {
+        toast.success("Quiz generated!");
         navigate(`${basePath}/quiz-generator`, {
           state: { initialQuiz: res.data.quiz },
         });
       }
     } catch (err) {
       console.error("Error generating quiz from dashboard widget:", err);
+      toast.error(err.response?.data?.message || "Failed to generate");
       navigate(`${basePath}/quiz-generator`, {
         state: {
           preselectedSubject: selectedSubject,
@@ -175,6 +215,21 @@ const YourQuiz = () => {
           ))}
         </select>
 
+        {selectedChapter && materials.length > 0 && (
+          <select
+            value={selectedMaterial}
+            onChange={(e) => setSelectedMaterial(e.target.value)}
+            className="bg-paper border border-line rounded-xl px-3.5 py-2 text-xs font-semibold font-sans text-ink focus:outline-none focus:ring-2 focus:ring-violet/40 max-w-[200px]"
+          >
+            <option value="">All / Latest File</option>
+            {materials.map((m) => (
+              <option key={m._id} value={m._id}>
+                {m.fileName}
+              </option>
+            ))}
+          </select>
+        )}
+
         {/* Difficulty Selector */}
         <select
           value={difficulty}
@@ -192,15 +247,17 @@ const YourQuiz = () => {
           onChange={(e) => setMode(e.target.value)}
           className="bg-paper border border-line rounded-xl px-3.5 py-2 text-xs font-semibold font-sans text-ink focus:outline-none focus:ring-2 focus:ring-violet/40"
         >
+          <option value="">Mode</option>
           <option value="mcq">MCQs Mode</option>
           <option value="question">Questions Only</option>
+          <option value="flashcards">Flashcards</option>
         </select>
 
         {/* Question Count Select */}
         <select
           value={questionCount}
           onChange={(e) => setQuestionCount(e.target.value)}
-          className="bg-white border border-line rounded-xl px-3.5 py-2 text-xs font-semibold text-ink focus:outline-none focus:ring-2 focus:ring-violet/40"
+          className="bg-paper border border-line rounded-xl px-3.5 py-2 text-xs font-semibold text-ink focus:outline-none focus:ring-2 focus:ring-violet/40"
         >
           <option value={5}>5 Qs</option>
           <option value={10}>10 Qs</option>
@@ -222,7 +279,7 @@ const YourQuiz = () => {
         ) : (
           <>
             <Sparkles className="w-4 h-4" />
-            <span>Generate Quiz Now</span>
+            <span>{mode === "flashcards" ? "Generate Flashcards" : "Generate Quiz Now"}</span>
           </>
         )}
       </button>
@@ -239,7 +296,7 @@ const YourQuiz = () => {
         {recentQuizzes.length === 0 ? (
           <p className="text-xs text-ink-soft italic">No quizzes taken yet.</p>
         ) : (
-          <div className="flex flex-col gap-2">
+          <div className="flex flex-col gap-1.5">
             {recentQuizzes.map((quiz) => (
               <div
                 key={quiz._id}
@@ -248,17 +305,17 @@ const YourQuiz = () => {
                     state: { openQuizId: quiz._id },
                   })
                 }
-                className="flex justify-between items-center bg-white border border-line rounded-xl px-3.5 py-2.5 text-xs font-semibold text-ink hover:border-violet/40 transition-all cursor-pointer"
+                className="flex justify-between items-center bg-paper/55 hover:bg-paper rounded-xl px-3.5 py-2.5 text-xs font-semibold text-ink transition-colors cursor-pointer group"
               >
-                <div className="flex items-center gap-2 truncate">
-                  <span className="px-2 py-0.5 bg-violet/10 text-violet text-[10px] font-bold rounded uppercase">
+                <div className="flex items-center gap-2.5 truncate">
+                  <span className="px-2 py-0.5 bg-white text-violet text-[10px] font-bold rounded-md uppercase shadow-2xs shrink-0">
                     {quiz.mode === "mcq" ? "MCQ" : "Questions"}
                   </span>
-                  <span className="truncate">
+                  <span className="truncate group-hover:text-violet transition-colors">
                     {quiz.chapterName || quiz.subjectName || "Custom Quiz"}
                   </span>
                 </div>
-                <span className="text-violet font-bold text-xs flex-shrink-0">
+                <span className="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-white text-ink-soft capitalize flex-shrink-0">
                   {quiz.mode === "mcq" && quiz.status === "completed"
                     ? `${quiz.score}/${quiz.totalQuestions}`
                     : quiz.difficulty}

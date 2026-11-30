@@ -1,6 +1,8 @@
 const fs = require("fs");
 const materialModal = require("../models/materialModal");
+const chapterModel = require("../models/chapterModal");
 const { uploadFileStream } = require("../services/storage.service");
+const geminiService = require("../services/gemini.service");
 const redis = require("../db/redis");
 
 // Helper to safely clean up temp file if validation or process fails
@@ -53,7 +55,8 @@ const uploadMaterial = async (req, res) => {
       await redis.del(keys);
     }
 
-    // Invalidate user's general materials cache
+    // Invalidate user's general materials cache & chapter summary cache
+    await redis.del(`summary:chapter:${chapterId}`);
     const userKeys = await redis.keys(`material:${userId}:*`);
     if (userKeys.length > 0) {
       await redis.del(userKeys);
@@ -185,11 +188,13 @@ const deleteMaterial = async (req, res) => {
 
 
     if (material.subjectId && material.chapterId) {
+      await redis.del(`summary:chapter:${material.chapterId}`);
       const keys = await redis.keys(`material:${material.subjectId}:${material.chapterId}:*`);
       if (keys.length > 0) {
         await redis.del(keys);
       }
     }
+    await redis.del(`summary:material:${req.params.materialId}`);
 
     // ⚡ Invalidate user's general materials cache
     const userKeys = await redis.keys(`material:${userId}:*`);
@@ -206,8 +211,169 @@ const deleteMaterial = async (req, res) => {
   }
 };
 
+// 4. AI Summarize Chapter Materials Controller
+const summarizeChapterMaterials = async (req, res) => {
+  try {
+    const { chapterId } = req.params;
+    if (!chapterId) {
+      return res.status(400).json({ success: false, message: "chapterId is required" });
+    }
+
+    const cacheKey = `summary:chapter:${chapterId}`;
+    const cached = await redis.get(cacheKey);
+    if (cached) {
+      return res.status(200).json({
+        success: true,
+        cached: true,
+        summary: JSON.parse(cached),
+      });
+    }
+
+    const chapterMaterials = await materialModal
+      .find({ chapterId })
+      .sort({ createdAt: -1 })
+      .lean();
+
+    if (chapterMaterials.length === 0) {
+      return res.status(400).json({
+        success: false,
+        message: "Upload at least one material in this chapter to summarize.",
+      });
+    }
+
+    const chapter = await chapterModel.findById(chapterId).select("title").lean();
+    const latestMaterial = chapterMaterials[0];
+    let fileBuffer = null;
+    let mimeType = "application/pdf";
+
+    if (latestMaterial?.fileUrl) {
+      try {
+        const fileRes = await fetch(latestMaterial.fileUrl);
+        if (fileRes.ok) {
+          fileBuffer = Buffer.from(await fileRes.arrayBuffer());
+          mimeType = fileRes.headers.get("content-type") || "application/pdf";
+        }
+      } catch (fetchErr) {
+        console.warn("Summarize file fetch warning:", fetchErr.message);
+      }
+    }
+
+    const summary = await geminiService.summarizeChapterContent({
+      chapterTitle: chapter?.title || "Chapter",
+      materialNames: chapterMaterials.map((m) => m.fileName).filter(Boolean),
+      fileBuffer,
+      mimeType,
+    });
+
+    await redis.set(cacheKey, JSON.stringify(summary), "EX", 3600);
+
+    return res.status(200).json({
+      success: true,
+      cached: false,
+      summary,
+    });
+  } catch (err) {
+    console.error("Summarize Chapter Error:", err);
+    return res.status(500).json({
+      success: false,
+      message: err.message || "Failed to summarize chapter materials",
+    });
+  }
+};
+
+const inferSupportedMimeType = (headerType, fileName = "") => {
+  const cleanHeader = (headerType || "").split(";")[0].trim().toLowerCase();
+  const supported = ["application/pdf", "image/jpeg", "image/png", "image/webp", "text/plain"];
+  if (supported.includes(cleanHeader)) return cleanHeader;
+
+  const lower = fileName.toLowerCase();
+  if (lower.endsWith(".pdf")) return "application/pdf";
+  if (lower.endsWith(".png")) return "image/png";
+  if (lower.endsWith(".jpg") || lower.endsWith(".jpeg")) return "image/jpeg";
+  if (lower.endsWith(".webp")) return "image/webp";
+  if (lower.endsWith(".txt")) return "text/plain";
+  return null;
+};
+
+// 5. AI Summarize Single Material File Controller
+const summarizeMaterialFile = async (req, res) => {
+  try {
+    const { materialId } = req.params;
+    if (!materialId) {
+      return res.status(400).json({ success: false, message: "materialId is required" });
+    }
+
+    const cacheKey = `summary:material:${materialId}`;
+    const cached = await redis.get(cacheKey);
+    if (cached) {
+      return res.status(200).json({
+        success: true,
+        cached: true,
+        summary: JSON.parse(cached),
+      });
+    }
+
+    const material = await materialModal.findById(materialId).lean();
+    if (!material) {
+      return res.status(404).json({ success: false, message: "Material not found" });
+    }
+
+    const chapter = material.chapterId
+      ? await chapterModel.findById(material.chapterId).select("title").lean()
+      : null;
+
+    let fileBuffer = null;
+    let mimeType = null;
+
+    if (material.fileUrl) {
+      try {
+        const fileRes = await fetch(material.fileUrl);
+        if (fileRes.ok) {
+          const detectedMime = inferSupportedMimeType(
+            fileRes.headers.get("content-type"),
+            material.fileName
+          );
+          if (detectedMime) {
+            const buf = Buffer.from(await fileRes.arrayBuffer());
+            if (buf.length <= 12 * 1024 * 1024) {
+              fileBuffer = buf;
+              mimeType = detectedMime;
+            }
+          }
+        }
+      } catch (fetchErr) {
+        console.warn("Summarize file fetch warning:", fetchErr.message);
+      }
+    }
+
+    const summary = await geminiService.summarizeChapterContent({
+      chapterTitle: `${chapter?.title || "Study Material"} - ${material.fileName}`,
+      materialNames: [material.fileName],
+      fileBuffer,
+      mimeType,
+    });
+
+    const resultPayload = { ...summary, fileName: material.fileName };
+    await redis.set(cacheKey, JSON.stringify(resultPayload), "EX", 3600);
+
+    return res.status(200).json({
+      success: true,
+      cached: false,
+      summary: resultPayload,
+    });
+  } catch (err) {
+    console.error("Summarize Material File Error:", err);
+    return res.status(500).json({
+      success: false,
+      message: err.message || "Failed to summarize material",
+    });
+  }
+};
+
 module.exports = {
   uploadMaterial,
   getMaterial,
   deleteMaterial,
+  summarizeChapterMaterials,
+  summarizeMaterialFile,
 };

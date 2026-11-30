@@ -3,7 +3,8 @@ import { useParams, Link } from 'react-router-dom';
 import api from '../../../api/axios';
 import MaterialFile from '../../../Components/dashboard/shared/MaterialFile';
 import UploadMaterialModal from '../../../Components/dashboard/shared/UploadMaterialModal';
-import { BookOpen, Plus, FileText, PenTool, Presentation, Star, ArrowLeft, Loader2, RefreshCw } from 'lucide-react';
+import { BookOpen, Plus, FileText, PenTool, Presentation, Star, ArrowLeft, Loader2, RefreshCw, Sparkles, X, CheckCircle2, Lightbulb } from 'lucide-react';
+import { toast } from 'react-toastify';
 
 const CATEGORIES = [
   {
@@ -53,6 +54,8 @@ const StudentChapterDetail = () => {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState('lecture');
   const [isClassSubject, setIsClassSubject] = useState(false);
+  const [summary, setSummary] = useState(null);
+  const [summarizingId, setSummarizingId] = useState(null);
 
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
@@ -116,10 +119,27 @@ const StudentChapterDetail = () => {
   };
 
   const handleMaterialDeleted = (deletedId) => {
+    setSummary(null);
     if (materials.length === 1 && currentPage > 1) {
       setCurrentPage((prev) => prev - 1);
     } else {
       fetchChapterAndMaterials();
+    }
+  };
+
+  const handleSummarizeFile = async (material) => {
+    setSummarizingId(material._id);
+    try {
+      const res = await api.post(`/api/material/summarize-file/${material._id}`, {}, { withCredentials: true });
+      if (res.data?.success && res.data?.summary) {
+        setSummary(res.data.summary);
+        toast.success(res.data.cached ? 'Loaded cached AI summary!' : 'AI summary generated!');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Failed to summarize this file');
+    } finally {
+      setSummarizingId(null);
     }
   };
 
@@ -160,6 +180,81 @@ const StudentChapterDetail = () => {
           )}
         </div>
       </div>
+
+      {/* AI Summary Card */}
+      {summary && (
+        <div className="mb-6 bg-white border border-violet/30 rounded-2xl p-5 md:p-6 shadow-sm">
+          <div className="flex items-center justify-between mb-3 pb-3 border-b border-line">
+            <div className="flex items-center gap-2">
+              <span className="w-8 h-8 rounded-xl bg-violet/10 text-violet flex items-center justify-center">
+                <Sparkles size={16} />
+              </span>
+              <div>
+                <h2 className="font-display font-semibold text-base text-ink">AI File Summary</h2>
+                <p className="text-xs text-ink-soft">
+                  {summary.fileName ? `Summary of: ${summary.fileName}` : 'Generated from your study file'}
+                </p>
+              </div>
+            </div>
+            <button
+              onClick={() => setSummary(null)}
+              className="p-1.5 rounded-lg text-ink-soft hover:bg-paper hover:text-ink transition-colors cursor-pointer"
+              aria-label="Close summary"
+            >
+              <X size={16} />
+            </button>
+          </div>
+
+          <p className="text-sm text-ink leading-relaxed mb-4">{summary.overview}</p>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {summary.keyTakeaways?.length > 0 && (
+              <div className="bg-paper/60 rounded-xl p-4">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-violet mb-2 flex items-center gap-1.5">
+                  <CheckCircle2 size={14} /> Key Takeaways
+                </h3>
+                <ul className="space-y-1.5 text-xs sm:text-sm text-ink-soft">
+                  {summary.keyTakeaways.map((point, idx) => (
+                    <li key={idx} className="flex items-start gap-2">
+                      <span className="text-violet font-bold">•</span>
+                      <span>{point}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            {summary.importantConcepts?.length > 0 && (
+              <div className="bg-paper/60 rounded-xl p-4">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-coral mb-2 flex items-center gap-1.5">
+                  <Lightbulb size={14} /> Important Concepts
+                </h3>
+                <ul className="space-y-1.5 text-xs sm:text-sm text-ink-soft">
+                  {summary.importantConcepts.map((item, idx) => (
+                    <li key={idx} className="flex items-start gap-2">
+                      <span className="text-coral font-bold">•</span>
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+
+          {summary.examTips?.length > 0 && (
+            <div className="mt-4 bg-mint/10 border border-mint/20 rounded-xl p-3.5">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-mint mb-1.5">
+                Quick Exam Tips
+              </h3>
+              <ul className="space-y-1 text-xs sm:text-sm text-ink">
+                {summary.examTips.map((tip, idx) => (
+                  <li key={idx}>• {tip}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Loading & Error States */}
       {loading && (
@@ -231,6 +326,8 @@ const StudentChapterDetail = () => {
                         key={mat._id}
                         material={mat}
                         onDelete={isClassSubject ? null : handleMaterialDeleted}
+                        onSummarize={handleSummarizeFile}
+                        isSummarizing={summarizingId === mat._id}
                       />
                     ))}
                   </div>

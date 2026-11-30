@@ -50,10 +50,11 @@ import AOS from 'aos';
 const App = () => {
   useEffect(() => {
     AOS.init({
-      duration: 1500,
+      duration: 700,
       once: true,
+      easing: 'ease-out-cubic',
     })
-  })
+  }, [])
   return (
     <>
 
