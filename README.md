@@ -39,13 +39,16 @@ StudyBuddy is a full-stack educational management platform designed for students
 - Document and PDF uploads handled via disk storage and streamed directly to ImageKit cloud storage to prevent server memory saturation.
 - Paginated listing and keyword-based search across subjects, chapters, and materials.
 
-### 3. AI-Powered Assessments (Google Gemini API)
-- On-demand generation of practice quizzes and multiple-choice questions (MCQs) directly from uploaded academic materials.
-- Automated evaluation of student submissions with performance tracking and score analytics.
+### 3. AI-Powered Learning Tools (Google Gemini API)
+- **AI Quiz Generator:** On-demand generation of MCQs and study questions from uploaded PDFs, specific chapter files (`materialId`), or custom topics, with automated evaluation and performance analytics.
+- **AI Flashcards Generator:** Interactive 3D flip flashcards (`POST /api/quiz/flashcards`) with shuffle, mastery progress tracking, and Redis caching.
+- **AI File Summarizer:** Per-file structured AI summaries (`Overview`, `Key Takeaways`, `Important Concepts`, `Quick Exam Tips`) directly from uploaded PDFs and study notes.
+- **AI Study Assistant:** Context-aware follow-up Q&A for quiz questions.
 
-### 4. Task and Schedule Tracking
-- Student task tracking with status monitoring (completed vs. upcoming).
-- Aggregated task metrics using MongoDB aggregation pipelines for dashboard reporting.
+### 4. Smart Exam Prep & Study Planner
+- **Smart Prep Hub:** Multi-chapter exam pack builder that gathers lectures, handwritten notes, slides, and important questions into one filterable view.
+- **Built-in Study Focus Timer:** Integrated Pomodoro timer (`25m Focus`, `5m Short Break`, `15m Long Break`) with session tracking.
+- **Task & Schedule Tracking:** Student task management with aggregated completion metrics (`completedTask` vs. `upComingTask`).
 
 ---
 
@@ -87,8 +90,9 @@ StudyBuddy is a full-stack educational management platform designed for students
    |-- Compression Layer (Gzip Compression)
    |-- Authentication Layer (JWT + Cookie Parser)
    |
-   +---> [ Redis In-Memory Cache (Port 6380) ]
-   |        (Cache-aside pattern for Subjects, Chapters, Materials, Quizzes)
+   +---> [ Redis Cache (Upstash Cloud / Docker Port 6380) ]
+   |        (Cache-aside with automatic MongoDB fallback for Subjects, Chapters,
+   |         Materials, Joined Classes, Quizzes, Flashcards, Summaries & Stats)
    |
    +---> [ MongoDB Database ]
    |        (Optimized queries, Compound Indexing, Aggregation Pipelines)
@@ -147,16 +151,20 @@ studyBuddy Project/
 - `POST /api/class/join` - Enroll into a class via class code (Student).
 - `GET  /api/class/enrolled` - Retrieve list of enrolled classes.
 
-### Academic Curriculum
+### Academic Curriculum & AI Summaries
 - `/api/subject` - CRUD operations for subjects, dashboard metrics, and caching.
 - `/api/chapter` - Chapter creation, retrieval by subject, and cache invalidation.
 - `/api/material` - Upload and stream study material to cloud, fetch cached documents.
+- `POST /api/material/summarize-file/:materialId` - Generate & cache structured AI summary for a specific study file.
+- `POST /api/material/summarize/:chapterId` - Generate & cache AI summary for chapter materials.
 
-### Quizzes and Analytics (`/api/quiz`)
-- `POST /api/quiz/generate` - Generate AI quiz based on study material context.
-- `POST /api/quiz/submit` - Submit quiz answers and calculate score.
+### Quizzes, Flashcards and Analytics (`/api/quiz`)
+- `POST /api/quiz/generate` - Generate AI quiz (MCQs or Questions) from chapter, specific `materialId`, uploaded PDF, or topic.
+- `POST /api/quiz/flashcards` - Generate & cache AI flashcards (`front` / `back`) for active recall.
+- `POST /api/quiz/ask-assistant` - Ask follow-up questions to the AI Study Assistant.
+- `POST /api/quiz/submit/:id` - Submit quiz answers and calculate score.
 - `GET  /api/quiz/history` - Fetch student quiz history using aggregation.
-- `GET  /api/quiz/stats` - Fetch overall quiz metrics and performance analytics.
+- `GET  /api/quiz/stats` - Fetch overall quiz metrics and performance analytics (Redis-cached).
 
 ### Tasks and Search
 - `/api/task` - Student task management and aggregation pipeline metrics.
@@ -230,7 +238,7 @@ The frontend application will be accessible at `http://localhost:5173`.
 
 ## Performance and Security Optimizations
 
-- In-Memory Caching: Redis is implemented for read-heavy operations (subjects, chapters, study materials, quiz history) with automatic cache invalidation upon create/update/delete operations.
+- **Resilient Redis Caching with MongoDB Fallback:** Redis (Upstash in production, Docker locally) caches read-heavy operations (subjects, chapters, materials, joined classes, quiz history, task/quiz stats, AI summaries, and flashcards) with automatic invalidation on updates and seamless fallback to MongoDB if Redis is unavailable.
 - Memory-Safe File Streaming: Replaced in-memory buffer uploads with Multer temporary disk storage and Node.js read streams (`fs.createReadStream`) piped directly to ImageKit, preventing server crashes during large PDF uploads.
 - Database Query Optimization: Uses MongoDB Aggregation Pipelines (`$match`, `$lookup`, `$unwind`, `$group`, `$project`) to offload computation to the database engine and minimize network latency.
 - Lean Queries: Uses Mongoose `.lean()` for high-volume read endpoints, returning lightweight plain JavaScript objects to reduce memory consumption.

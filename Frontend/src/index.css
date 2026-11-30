@@ -31,11 +31,13 @@
 @layer base {
   html {
     scroll-behavior: smooth;
+    overflow-x: clip;
   }
   body {
     background-color: white;
     color: #241B3A;
     font-family: var(--font-sans);
+    overflow-x: clip;
   }
 }
 
