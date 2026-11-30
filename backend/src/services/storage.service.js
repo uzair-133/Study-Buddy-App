@@ -12,8 +12,10 @@ const uploadFile = async (file, originalName = 'studyMaterialFile', folder = '/s
   const baseName = path.basename(originalName, ext).replace(/[^a-zA-Z0-9_-]/g, '_');
   const safeFileName = `${baseName}_${Date.now()}${ext}`;
 
+  const uploadPayload = Buffer.isBuffer(file) ? file.toString('base64') : file;
+
   const result = await client.files.upload({
-    file,
+    file: uploadPayload,
     fileName: safeFileName,
     useUniqueFileName: true,
     folder: folder
