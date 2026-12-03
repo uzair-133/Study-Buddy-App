@@ -15,6 +15,7 @@ const LogOut = () => {
                 {}, {
                 withCredentials: true
             })
+            localStorage.removeItem("sb_token");
             if (setUser) setUser(null);
             setMessage(res.data.message)
             toast.success("logout successfully")

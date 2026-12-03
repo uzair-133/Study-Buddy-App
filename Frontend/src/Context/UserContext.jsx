@@ -15,6 +15,9 @@ const UserProvider = ({ children }) => {
             setUser(res.data?.user || null);
         } catch (err) {
             console.log('User fetch failed:', err.response?.data?.message || err.message);
+            if (err.response?.status === 401 || err.response?.status === 403) {
+                localStorage.removeItem('sb_token');
+            }
             setUser(null);
             setError(err.response?.data?.message || 'Failed to fetch user data');
         } finally {

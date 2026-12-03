@@ -10,4 +10,13 @@ const api = axios.create({
   withCredentials: true,
 });
 
+// Send Bearer token fallback for iOS/Safari where cross-site cookies are blocked
+api.interceptors.request.use((config) => {
+  const token = localStorage.getItem("sb_token");
+  if (token && !config.headers.Authorization) {
+    config.headers.Authorization = `Bearer ${token}`;
+  }
+  return config;
+});
+
 export default api;

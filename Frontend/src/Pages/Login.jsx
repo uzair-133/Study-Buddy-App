@@ -49,6 +49,9 @@ const Login = () => {
         { email: form.email, password: form.password },
         { withCredentials: true }
       )
+      if (res.data?.token) {
+        localStorage.setItem('sb_token', res.data.token)
+      }
       await fetchUser()
       toast.success('Login successfully!')
       setFormData({ email: '', password: '' })
