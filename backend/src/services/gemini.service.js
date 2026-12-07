@@ -2,13 +2,13 @@ const { GoogleGenerativeAI } = require("@google/generative-ai");
 
 const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
 
-// Fast & stable Google models with fallbacks for high demand (503) spikes
+// Fast & stable Google models with fallbacks for high demand (503/429) spikes
 const FALLBACK_MODELS = [
   process.env.GEMINI_MODEL,
   "gemini-3.5-flash-lite",
   "gemini-flash-lite-latest",
+  "gemini-3.5-flash",
   "gemini-3.8-flash",
-  "gemini-3.7-flash",
 ].filter(Boolean);
 
 // 1. Generate Quiz Content (MCQs ya Questions Only)
