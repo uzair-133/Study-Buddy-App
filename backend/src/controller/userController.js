@@ -79,7 +79,7 @@ const updateName = async (req, res) => {
       user: updatedUser,
     });
   } catch (err) {
-    res.status(500).json({ message: "Internal" });
+    res.status(500).json({ message: "Internal server Error 500" });
   }
 };
 
