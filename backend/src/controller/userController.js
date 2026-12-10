@@ -60,7 +60,8 @@ const updateName = async (req, res) => {
     // Check karein ke is naam ka koi aur user to nahi
     const nameExist = await userModel.findOne({
       name,
-      _id: { $ne: req.user.id },})
+      _id: { $ne: req.user.id },
+    })
       .select("_id")
       .lean();
     if (nameExist) {
@@ -78,7 +79,7 @@ const updateName = async (req, res) => {
       user: updatedUser,
     });
   } catch (err) {
-    res.status(500).json({ message: "Internal server error" });
+    res.status(500).json({ message: "Internal" });
   }
 };
 
