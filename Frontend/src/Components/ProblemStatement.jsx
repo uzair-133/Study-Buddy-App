@@ -17,7 +17,7 @@ const ProblemStatement = () => {
           Everything, sorted, ready.
         </h1>
         <p className="font-sans text-ink-soft pt-4 md:pt-6 leading-relaxed">
-          Upload once under the right subject and chapter. When a quiz or exam comes up, tell StudyBuddy which chapters — it gathers the notes, slides and important questions for you.
+          Upload once under the right subject and chapter. When a quiz or exam comes up, tell StowRack Study which chapters — it gathers the notes, slides and important questions for you.
         </p>
       </section>
     </main>

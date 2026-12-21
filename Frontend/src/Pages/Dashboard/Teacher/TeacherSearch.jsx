@@ -298,7 +298,7 @@ const TeacherSearch = () => {
             </h3>
             <p className="text-ink-soft text-sm max-w-md mx-auto mt-1">
               Start typing above to quickly locate subjects, chapters, or files
-              uploaded in your study buddy portal.
+              uploaded in your StowRack Study portal.
             </p>
           </div>
 

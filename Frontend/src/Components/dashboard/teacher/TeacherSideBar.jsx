@@ -83,7 +83,7 @@ const TeacherSideBar = ({ isOpen, setIsOpen }) => {
           <aside className='fixed left-0 top-0 h-full w-64 bg-white p-4 flex flex-col justify-between shadow-xl z-10'>
             <div className='flex flex-col flex-1 min-h-0'>
               <div className='flex items-center justify-between pb-2 border-b border-gray-100'>
-                <h3 className='text-lg font-display font-semibold text-ink'>Study Buddy</h3>
+                <h3 className='text-lg font-display font-semibold text-ink'>StowRack Study</h3>
                 <button
                   onClick={() => setIsOpen(false)}
                   aria-label='Close menu'
@@ -102,7 +102,7 @@ const TeacherSideBar = ({ isOpen, setIsOpen }) => {
       {/* Desktop Sticky Sidebar */}
       <aside className='hidden lg:flex lg:flex-col justify-between bg-white w-64 h-screen sticky top-0 p-4 border-r border-gray-200 z-30 shrink-0'>
         <div className='flex flex-col flex-1 min-h-0'>
-          <h3 className='text-lg font-display font-semibold text-ink px-3 py-1'>Study Buddy</h3>
+          <h3 className='text-lg font-display font-semibold text-ink px-3 py-1'>StowRack Study</h3>
           {navLinks}
         </div>
         {userProfile}

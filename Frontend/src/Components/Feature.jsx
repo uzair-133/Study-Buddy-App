@@ -23,7 +23,7 @@ const Feature = () => {
             iconColor: 'text-mint',
             bgColor: 'bg-[#DCF3E9]',
             heading: "Handwriting to text",
-            para: "Snap a photo of handwritten notes and StudyBuddy converts it to searchable text."
+            para: "Snap a photo of handwritten notes and StowRack Study converts it to searchable text."
         },
         {
             icon: CircleQuestionMark,

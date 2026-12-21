@@ -17,7 +17,7 @@ const Hero = () => {
           <em className="font-display text-coral">in one place</em>.
         </h1>
         <p className="pt-4 text-ink-soft leading-relaxed text-sm sm:text-base">
-          StudyBuddy organizes your lectures, slides and handwritten notes by subject and chapter — then pulls it all together the moment you tell it what&apos;s on the exam.
+          StowRack Study organizes your lectures, slides and handwritten notes by subject and chapter — then pulls it all together the moment you tell it what&apos;s on the exam.
         </p>
 
         <div className="pt-6 flex flex-wrap items-center gap-3">

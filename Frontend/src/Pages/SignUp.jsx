@@ -77,7 +77,7 @@ const SignUp = () => {
       <Navbar />
       <main className="w-[92%] max-w-[440px] mx-auto mt-8 md:mt-12 flex-1" data-aos="fade-up">
         <h1 className="text-center font-display font-semibold text-xl md:text-2xl text-ink">
-          Study Buddy
+          StowRack Study
         </h1>
 
         <section className="bg-white border border-line rounded-3xl p-6 sm:p-8 mt-5 shadow-lg shadow-violet/5">

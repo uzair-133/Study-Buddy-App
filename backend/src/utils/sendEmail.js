@@ -21,12 +21,12 @@ const sendVerificationEmail = async (toEmail, Link) => {
 
     console.log(`Sending verification email to: ${toEmail}`);
     const info = await transporter.sendMail({
-        from: `"Study Buddy" <${user}>`,
+        from: `"StowRack Study" <${user}>`,
         to: toEmail,
-        subject: 'Verify Your Study Buddy App',
+        subject: 'Verify Your StowRack Study Account',
         html: `
         <div style="font-family: Arial, sans-serif; max-width: 600px; margin: auto; padding: 20px; border: 1px solid #e2e8f0; border-radius: 8px;">
-            <h2 style="color: #4f46e5;">Welcome to Study Buddy!</h2>
+            <h2 style="color: #4f46e5;">Welcome to StowRack Study!</h2>
             <p style="color: #4b5563; font-size: 16px;">Please click the button below to verify your email address:</p>
             <div style="margin: 25px 0;">
                 <a href="${Link}" style="background-color: #4f46e5; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; font-weight: bold; display: inline-block;">Verify Email</a>
@@ -46,9 +46,9 @@ const resetPasswordEmail = async (toEmail, link) => {
 
     console.log(`Sending reset password email to: ${toEmail}`);
     const info = await transporter.sendMail({
-        from: `"Study Buddy" <${user}>`,
+        from: `"StowRack Study" <${user}>`,
         to: toEmail,
-        subject: 'Reset your StudyBuddy password',
+        subject: 'Reset your StowRack Study password',
         html: `
         <div style="font-family: Arial, sans-serif; max-width: 600px; margin: auto; padding: 20px; border: 1px solid #e2e8f0; border-radius: 8px;">
             <h2 style="color: #e11d48;">Password Reset Request</h2>

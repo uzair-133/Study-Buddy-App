@@ -22,7 +22,7 @@ const Work = () => {
       iconColor: 'text-white',
       bgColor: 'bg-violet',
       title: 'Prep before the exam',
-      des: 'Select the chapters being tested — StudyBuddy gathers everything relevant, instantly.',
+      des: 'Select the chapters being tested — StowRack Study gathers everything relevant, instantly.',
     },
   ]
 

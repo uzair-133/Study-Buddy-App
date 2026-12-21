@@ -16,7 +16,7 @@ const Navbar = () => {
           <span className="w-8 h-8 rounded-xl bg-violet text-white flex items-center justify-center shadow-xs">
             <BookOpen size={17} />
           </span>
-          Study Buddy
+          StowRack Study
         </Link>
 
         <nav className="hidden md:flex items-center gap-7 text-sm font-semibold font-sans">

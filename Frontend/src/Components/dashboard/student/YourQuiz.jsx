@@ -178,7 +178,7 @@ const YourQuiz = () => {
       </div>
 
       <p className="text-ink-soft text-xs sm:text-sm mb-4">
-        Pick a subject and chapter — StudyBuddy will generate an instant quiz to
+        Pick a subject and chapter — StowRack Study will generate an instant quiz to
         test your knowledge.
       </p>
 

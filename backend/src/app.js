@@ -92,7 +92,7 @@ app.get("/", async (req, res) => {
   const isDbConnected = mongoose.connection.readyState === 1;
   res.status(200).json({
     status: "success",
-    message: "StudyBuddy Backend API is running successfully on Vercel!",
+    message: "StowRack Study Backend API is running successfully on Vercel!",
     database: isDbConnected ? "Connected" : "Disconnected",
   });
 });

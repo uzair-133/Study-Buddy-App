@@ -11,7 +11,7 @@ const StudentLayOut = () => {
       
    
       <div className="lg:hidden flex items-center justify-between p-4 bg-white  border-gray-300">
-        <h3 className="text-lg font-display font-semibold">Study Buddy</h3>
+        <h3 className="text-lg font-display font-semibold">StowRack Study</h3>
         <button onClick={() => setIsOpen(true)} aria-label="Open menu">
           <Menu size={22} />
         </button>
