@@ -6,6 +6,11 @@ const classModel = require("../models/classModel");
 const { uploadFileStream } = require("../services/storage.service");
 const geminiService = require("../services/gemini.service");
 const redis = require("../db/redis");
+const {
+  isValidObjectId,
+  canAccessChapter,
+  canAccessMaterial,
+} = require("../utils/accessControl");
 
 // Helper to safely clean up temp file if validation or process fails
 const cleanupTempFile = async (filePath) => {
@@ -193,6 +198,9 @@ const getMaterial = async (req, res) => {
 // 3. Delete Study Material Controller
 const deleteMaterial = async (req, res) => {
   try {
+    if (!isValidObjectId(req.params.materialId)) {
+      return res.status(400).json({ message: "Invalid materialId" });
+    }
     const userId = req.user.id || req.user._id;
     const material = await materialModal.findOneAndDelete({
       _id: req.params.materialId,
@@ -232,8 +240,19 @@ const deleteMaterial = async (req, res) => {
 const summarizeChapterMaterials = async (req, res) => {
   try {
     const { chapterId } = req.params;
-    if (!chapterId) {
-      return res.status(400).json({ success: false, message: "chapterId is required" });
+    if (!chapterId || !isValidObjectId(chapterId)) {
+      return res.status(400).json({ success: false, message: "Valid chapterId is required" });
+    }
+
+    const chapter = await chapterModel.findById(chapterId).lean();
+    if (!chapter) {
+      return res.status(404).json({ success: false, message: "Chapter not found" });
+    }
+
+    const userId = req.user.id || req.user._id;
+    const allowed = await canAccessChapter(chapter, userId, req.user.role);
+    if (!allowed) {
+      return res.status(403).json({ success: false, message: "You do not have access to this chapter" });
     }
 
     const cacheKey = `summary:chapter:${chapterId}`;
@@ -258,7 +277,6 @@ const summarizeChapterMaterials = async (req, res) => {
       });
     }
 
-    const chapter = await chapterModel.findById(chapterId).select("title").lean();
     const latestMaterial = chapterMaterials[0];
     let fileBuffer = null;
     let mimeType = "application/pdf";
@@ -316,8 +334,19 @@ const inferSupportedMimeType = (headerType, fileName = "") => {
 const summarizeMaterialFile = async (req, res) => {
   try {
     const { materialId } = req.params;
-    if (!materialId) {
-      return res.status(400).json({ success: false, message: "materialId is required" });
+    if (!materialId || !isValidObjectId(materialId)) {
+      return res.status(400).json({ success: false, message: "Valid materialId is required" });
+    }
+
+    const material = await materialModal.findById(materialId).lean();
+    if (!material) {
+      return res.status(404).json({ success: false, message: "Material not found" });
+    }
+
+    const userId = req.user.id || req.user._id;
+    const allowed = await canAccessMaterial(material, userId, req.user.role);
+    if (!allowed) {
+      return res.status(403).json({ success: false, message: "You do not have access to this material" });
     }
 
     const cacheKey = `summary:material:${materialId}`;
@@ -328,11 +357,6 @@ const summarizeMaterialFile = async (req, res) => {
         cached: true,
         summary: JSON.parse(cached),
       });
-    }
-
-    const material = await materialModal.findById(materialId).lean();
-    if (!material) {
-      return res.status(404).json({ success: false, message: "Material not found" });
     }
 
     const chapter = material.chapterId

@@ -17,6 +17,7 @@ const userRoutes = require("./routes/userRoutes");
 const searchRoutes = require("./routes/searchRoutes");
 const quizRoutes = require("./routes/quizRoutes");
 const classRoutes = require("./routes/classRoutes");
+const { apiLimit } = require("./middleware/rateLimiter");
 const cors = require("cors");
 const mongoose = require("mongoose");
 const ConnectToDb = require("./db/db");
@@ -26,23 +27,35 @@ app.use(async (req, res, next) => {
   next();
 });
 
+const isProduction = process.env.NODE_ENV === "production" || !!process.env.VERCEL;
+
+const normalizeOrigin = (url) => (url ? url.trim().replace(/\/+$/, "") : "");
+
+const envOrigins = (process.env.CORS_ORIGINS || "")
+  .split(",")
+  .map(normalizeOrigin)
+  .filter(Boolean);
+
 const allowedOrigins = [
-  "http://localhost:5173",
-  "http://127.0.0.1:5173",
-  "http://localhost:5174",
-  "http://127.0.0.1:5174",
-  process.env.FRONTEND_URL,
+  normalizeOrigin(process.env.FRONTEND_URL),
+  ...envOrigins,
+  ...(!isProduction
+    ? [
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+        "http://localhost:5174",
+        "http://127.0.0.1:5174",
+      ]
+    : []),
 ].filter(Boolean);
 
 const corsOptions = {
   origin: function (origin, callback) {
-    if (
-      !origin ||
-      allowedOrigins.includes(origin) ||
-      /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(origin) ||
-      (origin && origin.endsWith(".netlify.app")) ||
-      (origin && origin.endsWith(".vercel.app"))
-    ) {
+    const normalized = normalizeOrigin(origin);
+    const isLocalDevOrigin =
+      !isProduction && /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(normalized);
+
+    if (!origin || allowedOrigins.includes(normalized) || isLocalDevOrigin) {
       callback(null, true);
     } else {
       callback(new Error("Not allowed by CORS"));
@@ -54,14 +67,15 @@ const corsOptions = {
 };
 
 app.use(cors(corsOptions));
-app.use(express.json());
+app.use(express.json({ limit: "1mb" }));
 app.use(cookieParser());
 
 app.use(helmet({
   // because our frontend and backend are in different port
   crossOriginResourcePolicy: { policy: "cross-origin" }
 }));
-app.use(compression())
+app.use(compression());
+app.use("/api", apiLimit);
 
 app.use("/api/auth", authRoutes);
 

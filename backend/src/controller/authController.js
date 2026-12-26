@@ -7,12 +7,19 @@ const { sendVerificationEmail, resetPasswordEmail } = require('../utils/sendEmai
 // signup controller
 const SignUp = async (req, res) => {
     try {
-        const { name, email, password, role = "student" } = req.body;
+        const rawName = typeof req.body.name === 'string' ? req.body.name.trim() : '';
+        const rawEmail = typeof req.body.email === 'string' ? req.body.email.trim().toLowerCase() : '';
+        const { password, role = "student" } = req.body;
+
+        const allowedRoles = ["student", "teacher"];
+        if (!allowedRoles.includes(role)) {
+            return res.status(400).json({ message: "Invalid role selected" });
+        }
 
         const UserExist = await userModel.findOne({
             $or: [
-                { name },
-                { email }
+                { name: rawName },
+                { email: rawEmail }
             ]
         }).lean();
         if (UserExist) {
@@ -22,8 +29,8 @@ const SignUp = async (req, res) => {
 
         const verificationToken = crypto.randomBytes(32).toString('hex')
         const user = await userModel.create({
-            name,
-            email,
+            name: rawName,
+            email: rawEmail,
             password: hashed,
             role,
             systemRole: false,
@@ -33,19 +40,26 @@ const SignUp = async (req, res) => {
 
         const verificationLink = `${process.env.FRONTEND_URL}/verify-email/${verificationToken}`
         try {
-            await sendVerificationEmail(email, verificationLink)
+            await sendVerificationEmail(rawEmail, verificationLink)
         } catch (emailErr) {
-            console.error("Email sending failed:", emailErr)
+            console.error("Email sending failed:", emailErr.message || emailErr)
         }
 
         res.status(201).json({
             message: "User Created Successfully. Verification email sent.",
-            user
+            user: {
+                id: user._id,
+                name: user.name,
+                email: user.email,
+                role: user.role,
+                isVerified: user.isVerified,
+            }
         })
     }
     catch (err) {
+        console.error("SignUp error:", err);
         res.status(500).json({
-            message: "internal server error", err
+            message: "Internal server error"
         })
     }
 }
@@ -72,7 +86,10 @@ const verifyEmail = async (req, res) => {
 // forget password controller
 const forgetPassword = async (req, res) => {
     try {
-        const { email } = req.body;
+        const email = typeof req.body.email === 'string' ? req.body.email.trim().toLowerCase() : '';
+        if (!email) {
+            return res.status(400).json({ message: "Email is required" });
+        }
         const user = await userModel.findOne({ email })
         if (!user) {
             return res.status(403).json({
@@ -90,7 +107,7 @@ const forgetPassword = async (req, res) => {
 
     }
     catch (err) {
-        console.log(err)
+        console.error("forgetPassword error:", err);
         res.status(500).json({ message: "Internal server error" })
     }
 }
@@ -100,6 +117,10 @@ const resetPassword = async (req, res) => {
     try {
         const { token } = req.params;
         const { newPassword } = req.body
+
+        if (typeof newPassword !== 'string' || newPassword.length < 6 || newPassword.length > 64) {
+            return res.status(400).json({ message: "Password must be between 6 and 64 characters" });
+        }
 
         const user = await userModel.findOne({
             resetPasswordToken: token,
@@ -116,7 +137,7 @@ const resetPassword = async (req, res) => {
         res.json({ message: "Password reset successful! You can now log in." })
     }
     catch (err) {
-        console.log(err)
+        console.error("resetPassword error:", err);
         res.status(500).json({ message: "Internal server error" })
     }
 }
@@ -125,17 +146,23 @@ const resetPassword = async (req, res) => {
 // login controller
 const LogIn = async (req, res) => {
     try {
-        const { name, email, password } = req.body;
+        const rawName = typeof req.body.name === 'string' ? req.body.name.trim() : '';
+        const rawEmail = typeof req.body.email === 'string' ? req.body.email.trim().toLowerCase() : '';
+        const { password } = req.body;
+
+        const lookupConditions = [];
+        if (rawName) lookupConditions.push({ name: rawName });
+        if (rawEmail) lookupConditions.push({ email: rawEmail });
+        if (lookupConditions.length === 0) {
+            return res.status(400).json({ message: "Email or username is required" });
+        }
+
         const user = await userModel.findOne({
-            $or: [
-                { name },
-                { email }
-            ]
+            $or: lookupConditions
         }).lean()
         if (!user) {
             return res.status(404).json({
-                message: "USer Not Found"
-
+                message: "User Not Found"
             })
         }
         const isMAtch = await bcrypt.compare(password, user.password)
@@ -173,11 +200,10 @@ const LogIn = async (req, res) => {
         })
     }
     catch (err) {
+        console.error("LogIn error:", err);
         res.status(500).json({
-            message: "internal server error",
-            err
+            message: "Internal server error"
         })
-        console.log(err)
     }
 }
 

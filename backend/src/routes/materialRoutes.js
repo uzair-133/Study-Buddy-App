@@ -11,6 +11,7 @@ const multer = require("multer");
 const path = require("path");
 const os = require("os");
 const authMiddleware = require("../middleware/authMiddleware");
+const { aiLimit } = require("../middleware/rateLimiter");
 
 // OS ke temp folder me stream write hoga (0 RAM consumption per file)
 const storage = multer.diskStorage({
@@ -52,9 +53,9 @@ router.get("/materials", authMiddleware.authStudent, getMaterial);
 router.delete("/materials/:materialId", authMiddleware.authStudent, deleteMaterial);
 
 // POST /api/material/summarize/:chapterId
-router.post("/summarize/:chapterId", authMiddleware.authStudent, summarizeChapterMaterials);
+router.post("/summarize/:chapterId", authMiddleware.authStudent, aiLimit, summarizeChapterMaterials);
 
 // POST /api/material/summarize-file/:materialId
-router.post("/summarize-file/:materialId", authMiddleware.authStudent, summarizeMaterialFile);
+router.post("/summarize-file/:materialId", authMiddleware.authStudent, aiLimit, summarizeMaterialFile);
 
 module.exports = router;

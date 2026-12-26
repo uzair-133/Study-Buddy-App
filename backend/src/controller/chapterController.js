@@ -1,5 +1,7 @@
 const chapterModel = require('../models/chapterModal');
 const materialModal = require('../models/materialModal');
+const subjectModel = require('../models/subjectModel');
+const { isValidObjectId, canAccessSubject } = require('../utils/accessControl');
 
 const redis = require('../db/redis')
 
@@ -11,20 +13,36 @@ const createChapter = async (req, res) => {
         const { title } = req.body;
         const subjectId = req.body.subjectId || req.params.subjectId;
 
-        if (!title) {
+        if (!title || !title.trim()) {
             return res.status(400).json({
                 message: "Title is required"
             });
         }
 
-        if (!subjectId) {
+        if (!subjectId || !isValidObjectId(subjectId)) {
             return res.status(400).json({
-                message: "subjectId is required"
+                message: "Valid subjectId is required"
             });
         }
 
         const userId = req.user.id || req.user._id;
         const isTeacher = req.user.role === 'teacher';
+
+        const subject = await subjectModel.findById(subjectId).lean();
+        if (!subject) {
+            return res.status(404).json({ message: "Subject not found" });
+        }
+
+        const isOwner =
+            req.user.role === 'admin' ||
+            (subject.studentId && String(subject.studentId) === String(userId)) ||
+            (subject.teacherId && String(subject.teacherId) === String(userId));
+
+        if (!isOwner) {
+            return res.status(403).json({
+                message: "You do not have permission to add chapters to this subject"
+            });
+        }
 
         const chapter = await chapterModel.create({
             title: title.trim(),
@@ -66,6 +84,17 @@ const getChapter = async (req, res) => {
 
         const filter = {};
         if (subjectId) {
+            if (!isValidObjectId(subjectId)) {
+                return res.status(400).json({ success: false, message: "Invalid subjectId" });
+            }
+            const subject = await subjectModel.findById(subjectId).lean();
+            if (!subject) {
+                return res.status(404).json({ success: false, message: "Subject not found" });
+            }
+            const allowed = await canAccessSubject(subject, userId, req.user.role);
+            if (!allowed) {
+                return res.status(403).json({ success: false, message: "You do not have access to this subject" });
+            }
             filter.subjectId = subjectId;
         } else {
             filter.$or = [{ studentId: userId }, { teacherId: userId }];
@@ -152,6 +181,9 @@ const getChapter = async (req, res) => {
 const deleteChapter = async (req, res) => {
     try {
         const { chapterId } = req.params;
+        if (!isValidObjectId(chapterId)) {
+            return res.status(400).json({ message: "Invalid chapterId" });
+        }
         const userId = req.user.id || req.user._id;
         const chapter = await chapterModel.findOne({
             _id: chapterId,

@@ -20,7 +20,8 @@ const createtask = async (req, res) => {
     await redis.del(`task:stats:${req.user.id}`)
     res.status(201).json({ message: "Task Added Successfully", task })
   } catch (err) {
-    res.status(500).json({ message: "internal server error", err })
+    console.error("createtask error:", err);
+    res.status(500).json({ message: "Internal server error" })
   }
 }
 
@@ -31,7 +32,8 @@ const getTask = async (req, res) => {
     const task = await taskModal.find({ studentId: req.user.id }).sort({ createdAt: -1 }).lean();
     res.status(200).json({ message: "Get all task", task })
   } catch (err) {
-    res.status(500).json({ message: "internal server error", err })
+    console.error("getTask error:", err);
+    res.status(500).json({ message: "Internal server error" })
   }
 }
 
@@ -78,9 +80,9 @@ const getTaskStats = async(req,res)=> {
   res.status(200).json(responseData)
   }
   catch(err){
+    console.error("getTaskStats error:", err);
     res.status(500).json({
-      message:"Internal Server Error",
-      err
+      message:"Internal Server Error"
     })
   }
 }
@@ -89,6 +91,9 @@ const getTaskStats = async(req,res)=> {
 const updateTask = async (req, res) => {
   try {
     const { taskId } = req.params
+    if (!mongoose.Types.ObjectId.isValid(taskId)) {
+      return res.status(400).json({ message: "Invalid taskId" })
+    }
     const task = await taskModal.findOne({ _id: taskId, studentId: req.user.id })
 
     if (!task) {
@@ -111,6 +116,9 @@ const updateTask = async (req, res) => {
 const deleteTask = async (req, res) => {
   try {
     const { taskId } = req.params
+    if (!mongoose.Types.ObjectId.isValid(taskId)) {
+      return res.status(400).json({ message: "Invalid taskId" })
+    }
     const task = await taskModal.findOne({ _id: taskId, studentId: req.user.id })
 
     if (!task) {

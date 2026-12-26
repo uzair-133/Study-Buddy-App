@@ -3,7 +3,8 @@ const chapterModel = require("../models/chapterModal");
 const materialModal = require("../models/materialModal");
 const classMemberShipModel = require("../models/classMembershipModel");
 const classModel = require("../models/classModel");
-const redis = require('../db/redis')
+const redis = require('../db/redis');
+const { isValidObjectId, canAccessSubject } = require("../utils/accessControl");
 // 1. Create Subject Controller
 const createSubject = async (req, res) => {
   try {
@@ -15,11 +16,23 @@ const createSubject = async (req, res) => {
     const userId = req.user.id || req.user._id;
     const isTeacher = req.user.role === "teacher";
 
+    let validatedClassId = null;
+    if (isTeacher && classId) {
+      if (!isValidObjectId(classId)) {
+        return res.status(400).json({ message: "Invalid classId" });
+      }
+      const ownsClass = await classModel.exists({ _id: classId, teacherId: userId });
+      if (!ownsClass) {
+        return res.status(403).json({ message: "You do not have permission to add subjects to this class" });
+      }
+      validatedClassId = classId;
+    }
+
     const subject = await subjectModal.create({
       title: title.trim(),
       studentId: isTeacher ? null : userId,
       teacherId: isTeacher ? userId : null,
-      classId: isTeacher && classId ? classId : null,
+      classId: validatedClassId,
     });
 
     await redis.del(`subject:dashboard:${userId}`)
@@ -210,9 +223,13 @@ const getSubject = async (req, res) => {
 // 3. Delete Subject Controller
 const deleteSubject = async (req, res) => {
   try {
+    const { subjectId } = req.params;
+    if (!isValidObjectId(subjectId)) {
+      return res.status(400).json({ message: "Invalid subjectId" });
+    }
     const userId = req.user.id || req.user._id;
     const subject = await subjectModal.findOneAndDelete({
-      _id: req.params.subjectId,
+      _id: subjectId,
       $or: [{ studentId: userId }, { teacherId: userId }],
     });
 
@@ -244,10 +261,22 @@ const deleteSubject = async (req, res) => {
 // 4. Get Single Subject By ID Controller
 const getSubjectById = async (req, res) => {
   try {
-    const subject = await subjectModal.findById(req.params.subjectId).lean();
+    const { subjectId } = req.params;
+    if (!isValidObjectId(subjectId)) {
+      return res.status(400).json({ message: "Invalid subjectId" });
+    }
+
+    const subject = await subjectModal.findById(subjectId).lean();
     if (!subject) {
       return res.status(404).json({ message: "Subject not found" });
     }
+
+    const userId = req.user.id || req.user._id;
+    const allowed = await canAccessSubject(subject, userId, req.user.role);
+    if (!allowed) {
+      return res.status(403).json({ message: "You do not have access to this subject" });
+    }
+
     res.status(200).json({ subject });
   } catch (err) {
     res.status(500).json({ message: "Internal server error" });
