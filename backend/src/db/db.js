@@ -18,6 +18,7 @@ const ConnectToDb = async () => {
 
   try {
     await dbConnection;
+    console.log("MongoDB connected");
     return mongoose.connection;
   } catch (err) {
     dbConnection = null; // Fail ho to next request par dobara try ho sake
