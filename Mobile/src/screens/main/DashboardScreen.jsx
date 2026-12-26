@@ -158,7 +158,20 @@ export default function DashboardScreen({ navigation }) {
           </View>
         ) : (
           subjects.map((sub) => (
-            <View key={sub._id} style={styles.subjectCard}>
+            <TouchableOpacity
+              key={sub._id}
+              style={styles.subjectCard}
+              onPress={() =>
+                navigation.navigate("Subjects", {
+                  screen: "SubjectDetail",
+                  params: {
+                    subjectId: sub._id,
+                    subjectTitle: sub.title,
+                    isClassSubject: Boolean(sub.classId),
+                  },
+                })
+              }
+            >
               <View style={styles.subjectIcon}>
                 <BookOpen size={18} color={COLORS.violet} />
               </View>
@@ -168,7 +181,7 @@ export default function DashboardScreen({ navigation }) {
                   {sub.type === "joined" ? "Class Subject" : "Personal Subject"}
                 </Text>
               </View>
-            </View>
+            </TouchableOpacity>
           ))
         )}
       </ScrollView>

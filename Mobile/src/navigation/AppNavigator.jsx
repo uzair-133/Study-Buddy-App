@@ -3,7 +3,7 @@ import { ActivityIndicator, View } from "react-native";
 import { NavigationContainer } from "@react-navigation/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
-import { BookOpen, CalendarCheck, Home, User, Users } from "lucide-react-native";
+import { BookOpen, CalendarCheck, Home, Sparkles, User, Users } from "lucide-react-native";
 
 import { useAuth } from "../context/AuthContext";
 import { COLORS, FONTS } from "../constants/theme";
@@ -15,12 +15,26 @@ import CheckYourEmailScreen from "../screens/auth/CheckYourEmailScreen";
 
 import DashboardScreen from "../screens/main/DashboardScreen";
 import SubjectsScreen from "../screens/main/SubjectsScreen";
+import SubjectDetailScreen from "../screens/main/SubjectDetailScreen";
+import ChapterDetailScreen from "../screens/main/ChapterDetailScreen";
 import ClassesScreen from "../screens/main/ClassesScreen";
+import QuizScreen from "../screens/main/QuizScreen";
 import PlannerScreen from "../screens/main/PlannerScreen";
 import ProfileScreen from "../screens/main/ProfileScreen";
 
-const Stack = createNativeStackNavigator();
+const AuthStack = createNativeStackNavigator();
+const SubjectsStackNav = createNativeStackNavigator();
 const Tab = createBottomTabNavigator();
+
+function SubjectsStack() {
+  return (
+    <SubjectsStackNav.Navigator screenOptions={{ headerShown: false }}>
+      <SubjectsStackNav.Screen name="SubjectsList" component={SubjectsScreen} />
+      <SubjectsStackNav.Screen name="SubjectDetail" component={SubjectDetailScreen} />
+      <SubjectsStackNav.Screen name="ChapterDetail" component={ChapterDetailScreen} />
+    </SubjectsStackNav.Navigator>
+  );
+}
 
 function MainTabs() {
   return (
@@ -29,7 +43,7 @@ function MainTabs() {
         headerShown: false,
         tabBarActiveTintColor: COLORS.violet,
         tabBarInactiveTintColor: COLORS.inkSoft,
-        tabBarLabelStyle: { fontFamily: FONTS.sansSemi, fontSize: 11 },
+        tabBarLabelStyle: { fontFamily: FONTS.sansSemi, fontSize: 10 },
         tabBarStyle: {
           backgroundColor: COLORS.paperRaised,
           borderTopColor: COLORS.line,
@@ -46,13 +60,18 @@ function MainTabs() {
       />
       <Tab.Screen
         name="Subjects"
-        component={SubjectsScreen}
+        component={SubjectsStack}
         options={{ tabBarIcon: ({ color, size }) => <BookOpen color={color} size={size} /> }}
       />
       <Tab.Screen
         name="Classes"
         component={ClassesScreen}
         options={{ tabBarIcon: ({ color, size }) => <Users color={color} size={size} /> }}
+      />
+      <Tab.Screen
+        name="AI Quiz"
+        component={QuizScreen}
+        options={{ tabBarIcon: ({ color, size }) => <Sparkles color={color} size={size} /> }}
       />
       <Tab.Screen
         name="Planner"
@@ -84,12 +103,12 @@ export default function AppNavigator() {
       {user ? (
         <MainTabs />
       ) : (
-        <Stack.Navigator screenOptions={{ headerShown: false }}>
-          <Stack.Screen name="Login" component={LoginScreen} />
-          <Stack.Screen name="SignUp" component={SignUpScreen} />
-          <Stack.Screen name="ForgotPassword" component={ForgotPasswordScreen} />
-          <Stack.Screen name="CheckYourEmail" component={CheckYourEmailScreen} />
-        </Stack.Navigator>
+        <AuthStack.Navigator screenOptions={{ headerShown: false }}>
+          <AuthStack.Screen name="Login" component={LoginScreen} />
+          <AuthStack.Screen name="SignUp" component={SignUpScreen} />
+          <AuthStack.Screen name="ForgotPassword" component={ForgotPasswordScreen} />
+          <AuthStack.Screen name="CheckYourEmail" component={CheckYourEmailScreen} />
+        </AuthStack.Navigator>
       )}
     </NavigationContainer>
   );

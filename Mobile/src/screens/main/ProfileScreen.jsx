@@ -1,8 +1,9 @@
-import React from "react";
-import { Alert, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import React, { useState } from "react";
+import { ActivityIndicator, Alert, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import * as WebBrowser from "expo-web-browser";
-import { LogOut, ShieldCheck, User } from "lucide-react-native";
+import { LogOut, ShieldCheck, Trash2, User } from "lucide-react-native";
+import api from "../../api/axios";
 import { useAuth } from "../../context/AuthContext";
 import { COLORS, FONTS, RADIUS, SPACING } from "../../constants/theme";
 
@@ -11,12 +12,42 @@ const PRIVACY_URL =
 
 export default function ProfileScreen() {
   const { user, logout } = useAuth();
+  const [deleting, setDeleting] = useState(false);
 
   const handleLogout = () => {
     Alert.alert("Sign Out", "Are you sure you want to sign out?", [
       { text: "Cancel", style: "cancel" },
       { text: "Sign Out", style: "destructive", onPress: logout },
     ]);
+  };
+
+  // Mandatory for Google Play Console compliance
+  const handleDeleteAccount = () => {
+    Alert.alert(
+      "Delete Account",
+      "This will permanently delete your StowRack Study account and cannot be undone. Are you sure?",
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Delete Permanently",
+          style: "destructive",
+          onPress: async () => {
+            const userId = user?._id || user?.id;
+            if (!userId) return;
+            setDeleting(true);
+            try {
+              await api.delete(`/api/user/delete/${userId}`);
+              await logout();
+              Alert.alert("Account Deleted", "Your account has been permanently removed.");
+            } catch (err) {
+              Alert.alert("Error", err.response?.data?.message || "Could not delete account.");
+            } finally {
+              setDeleting(false);
+            }
+          },
+        },
+      ]
+    );
   };
 
   return (
@@ -43,9 +74,22 @@ export default function ProfileScreen() {
           <Text style={styles.menuText}>Privacy Policy</Text>
         </TouchableOpacity>
 
-        <TouchableOpacity style={[styles.menuBtn, styles.logoutBtn]} onPress={handleLogout}>
-          <LogOut size={20} color={COLORS.danger} />
-          <Text style={[styles.menuText, { color: COLORS.danger }]}>Sign Out</Text>
+        <TouchableOpacity style={styles.menuBtn} onPress={handleLogout}>
+          <LogOut size={20} color={COLORS.ink} />
+          <Text style={styles.menuText}>Sign Out</Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={[styles.menuBtn, styles.dangerBtn]}
+          onPress={handleDeleteAccount}
+          disabled={deleting}
+        >
+          {deleting ? (
+            <ActivityIndicator size="small" color={COLORS.danger} />
+          ) : (
+            <Trash2 size={20} color={COLORS.danger} />
+          )}
+          <Text style={[styles.menuText, { color: COLORS.danger }]}>Delete Account</Text>
         </TouchableOpacity>
 
         <Text style={styles.version}>StowRack Study v1.0.0</Text>
@@ -91,7 +135,7 @@ const styles = StyleSheet.create({
     borderColor: COLORS.line,
     marginBottom: 12,
   },
-  logoutBtn: { borderColor: COLORS.dangerLight },
+  dangerBtn: { borderColor: COLORS.dangerLight, backgroundColor: "#FFF5F5" },
   menuText: { fontFamily: FONTS.sansBold, fontSize: 15, color: COLORS.ink },
   version: { fontFamily: FONTS.sans, textAlign: "center", color: COLORS.inkSoft, fontSize: 12, marginTop: "auto" },
 });

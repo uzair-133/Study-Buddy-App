@@ -14,7 +14,7 @@ import { BookOpen, Plus, Trash2 } from "lucide-react-native";
 import api from "../../api/axios";
 import { COLORS, FONTS, RADIUS, SPACING } from "../../constants/theme";
 
-export default function SubjectsScreen() {
+export default function SubjectsScreen({ navigation }) {
   const [subjects, setSubjects] = useState([]);
   const [title, setTitle] = useState("");
   const [loading, setLoading] = useState(true);
@@ -107,7 +107,16 @@ export default function SubjectsScreen() {
             <Text style={styles.emptyText}>No subjects yet. Add one above!</Text>
           }
           renderItem={({ item }) => (
-            <View style={styles.card}>
+            <TouchableOpacity
+              style={styles.card}
+              onPress={() =>
+                navigation.navigate("SubjectDetail", {
+                  subjectId: item._id,
+                  subjectTitle: item.title,
+                  isClassSubject: Boolean(item.classId),
+                })
+              }
+            >
               <View style={styles.iconBox}>
                 <BookOpen size={18} color={COLORS.violet} />
               </View>
@@ -117,7 +126,7 @@ export default function SubjectsScreen() {
               <TouchableOpacity onPress={() => handleDelete(item)} style={styles.delBtn}>
                 <Trash2 size={18} color={COLORS.danger} />
               </TouchableOpacity>
-            </View>
+            </TouchableOpacity>
           )}
         />
       )}
