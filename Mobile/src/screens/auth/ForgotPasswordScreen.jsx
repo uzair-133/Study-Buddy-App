@@ -9,7 +9,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import api from "../../api/axios";
-import { COLORS, RADIUS, SPACING } from "../../constants/theme";
+import { COLORS, FONTS, RADIUS, SPACING } from "../../constants/theme";
 
 export default function ForgotPasswordScreen({ navigation }) {
   const [email, setEmail] = useState("");
@@ -80,8 +80,8 @@ export default function ForgotPasswordScreen({ navigation }) {
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: COLORS.paper },
   container: { flex: 1, justifyContent: "center", padding: SPACING.lg },
-  title: { fontSize: 24, fontWeight: "800", color: COLORS.ink, textAlign: "center" },
-  sub: { fontSize: 14, color: COLORS.inkSoft, textAlign: "center", marginTop: 6, marginBottom: SPACING.lg },
+  title: { fontFamily: FONTS.display, fontSize: 24, color: COLORS.ink, textAlign: "center" },
+  sub: { fontFamily: FONTS.sans, fontSize: 14, color: COLORS.inkSoft, textAlign: "center", marginTop: 6, marginBottom: SPACING.lg },
   card: {
     backgroundColor: COLORS.paperRaised,
     borderRadius: RADIUS.lg,
@@ -89,9 +89,9 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: COLORS.line,
   },
-  errorText: { color: COLORS.danger, fontSize: 13, fontWeight: "600", marginBottom: 10 },
-  successText: { color: COLORS.mint, fontSize: 13, fontWeight: "700", marginBottom: 10 },
-  label: { fontSize: 13, fontWeight: "700", color: COLORS.ink, marginBottom: 6 },
+  errorText: { fontFamily: FONTS.sansSemi, color: COLORS.danger, fontSize: 13, marginBottom: 10 },
+  successText: { fontFamily: FONTS.sansBold, color: COLORS.mint, fontSize: 13, marginBottom: 10 },
+  label: { fontFamily: FONTS.sansSemi, fontSize: 13, color: COLORS.ink, marginBottom: 6 },
   input: {
     borderWidth: 1,
     borderColor: COLORS.line,
@@ -99,6 +99,7 @@ const styles = StyleSheet.create({
     borderRadius: RADIUS.sm,
     paddingHorizontal: 14,
     paddingVertical: 12,
+    fontFamily: FONTS.sans,
     fontSize: 15,
     color: COLORS.ink,
   },
@@ -109,7 +110,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     marginTop: 18,
   },
-  primaryBtnText: { color: COLORS.paperRaised, fontSize: 15, fontWeight: "700" },
+  primaryBtnText: { fontFamily: FONTS.sansBold, color: COLORS.paperRaised, fontSize: 15 },
   backBtn: { alignItems: "center", marginTop: 16 },
-  linkText: { color: COLORS.violet, fontSize: 14, fontWeight: "700" },
+  linkText: { fontFamily: FONTS.sansBold, color: COLORS.violet, fontSize: 14 },
 });

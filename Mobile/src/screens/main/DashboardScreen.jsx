@@ -9,40 +9,100 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { BookOpen, CheckCircle2, Clock } from "lucide-react-native";
+import { Award, BookOpen, FileText, Users } from "lucide-react-native";
 import api from "../../api/axios";
 import { useAuth } from "../../context/AuthContext";
-import { COLORS, RADIUS, SPACING } from "../../constants/theme";
+import { COLORS, FONTS, RADIUS, SPACING } from "../../constants/theme";
 
 export default function DashboardScreen({ navigation }) {
   const { user } = useAuth();
+  const isTeacher = user?.role === "teacher";
   const [subjects, setSubjects] = useState([]);
-  const [stats, setStats] = useState({ totalTasks: 0, completedTask: 0, upComingTask: 0 });
+  const [stats, setStats] = useState({
+    subjects: 0,
+    classes: 0,
+    files: 0,
+    quizzes: 0,
+  });
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
 
   const loadData = useCallback(async () => {
     try {
-      const [subRes, statRes] = await Promise.allSettled([
+      const classEndpoint = isTeacher ? "/api/class/getMyClass" : "/api/class/getJoinedClass";
+      const [dashRes, subRes, classRes, matRes, quizRes] = await Promise.allSettled([
         api.get("/api/subject/getSubject?dashboard=true"),
-        api.get("/api/task/stats"),
+        api.get("/api/subject/getSubject"),
+        api.get(classEndpoint),
+        api.get("/api/material/materials"),
+        api.get("/api/quiz/history"),
       ]);
 
-      if (subRes.status === "fulfilled") {
-        setSubjects(subRes.value.data?.subject || []);
+      if (dashRes.status === "fulfilled") {
+        setSubjects(dashRes.value.data?.subject || []);
       }
-      if (statRes.status === "fulfilled" && statRes.value.data?.taskStats) {
-        setStats(statRes.value.data.taskStats);
-      }
+
+      setStats({
+        subjects:
+          subRes.status === "fulfilled"
+            ? (subRes.value.data?.totalSubject ?? subRes.value.data?.subject?.length ?? 0)
+            : 0,
+        classes:
+          classRes.status === "fulfilled"
+            ? (classRes.value.data?.data?.length ??
+              classRes.value.data?.classes?.length ??
+              classRes.value.data?.count ??
+              0)
+            : 0,
+        files:
+          matRes.status === "fulfilled"
+            ? (matRes.value.data?.totalMaterial ?? matRes.value.data?.materials?.length ?? 0)
+            : 0,
+        quizzes:
+          quizRes.status === "fulfilled"
+            ? (quizRes.value.data?.totalQuiz ?? quizRes.value.data?.quizzes?.length ?? 0)
+            : 0,
+      });
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
-  }, []);
+  }, [isTeacher]);
 
   useEffect(() => {
     loadData();
   }, [loadData]);
+
+  const statCards = [
+    {
+      label: "My Subjects",
+      value: stats.subjects,
+      icon: BookOpen,
+      color: COLORS.violet,
+      bg: COLORS.violetLight,
+    },
+    {
+      label: isTeacher ? "My Classes" : "Joined Classes",
+      value: stats.classes,
+      icon: Users,
+      color: COLORS.sky,
+      bg: COLORS.skyLight,
+    },
+    {
+      label: "Files Uploaded",
+      value: stats.files,
+      icon: FileText,
+      color: COLORS.amber,
+      bg: COLORS.amberLight,
+    },
+    {
+      label: "Quizzes Taken",
+      value: stats.quizzes,
+      icon: Award,
+      color: COLORS.emerald,
+      bg: COLORS.emeraldLight,
+    },
+  ];
 
   return (
     <SafeAreaView style={styles.safe} edges={["top"]}>
@@ -59,28 +119,27 @@ export default function DashboardScreen({ navigation }) {
           />
         }
       >
-        <Text style={styles.greeting}>Welcome back,</Text>
-        <Text style={styles.name}>{user?.name || "Learner"}</Text>
-        <View style={styles.badge}>
-          <Text style={styles.badgeText}>{(user?.role || "student").toUpperCase()}</Text>
+        <View style={styles.welcomeCard}>
+          <Text style={styles.greeting}>Welcome back,</Text>
+          <Text style={styles.name}>{user?.name || "Learner"}</Text>
+          <View style={styles.badge}>
+            <Text style={styles.badgeText}>{(user?.role || "student").toUpperCase()}</Text>
+          </View>
         </View>
 
-        <View style={styles.statsRow}>
-          <View style={styles.statCard}>
-            <CheckCircle2 size={20} color={COLORS.mint} />
-            <Text style={styles.statNum}>{stats.completedTask || 0}</Text>
-            <Text style={styles.statLabel}>Completed</Text>
-          </View>
-          <View style={styles.statCard}>
-            <Clock size={20} color={COLORS.coral} />
-            <Text style={styles.statNum}>{stats.upComingTask || 0}</Text>
-            <Text style={styles.statLabel}>Upcoming</Text>
-          </View>
-          <View style={styles.statCard}>
-            <BookOpen size={20} color={COLORS.violet} />
-            <Text style={styles.statNum}>{subjects.length}</Text>
-            <Text style={styles.statLabel}>Recent</Text>
-          </View>
+        <View style={styles.statsGrid}>
+          {statCards.map((card) => {
+            const Icon = card.icon;
+            return (
+              <View key={card.label} style={styles.statCard}>
+                <View style={[styles.statIconBox, { backgroundColor: card.bg }]}>
+                  <Icon size={20} color={card.color} />
+                </View>
+                <Text style={styles.statNum}>{loading ? "—" : card.value}</Text>
+                <Text style={styles.statLabel}>{card.label}</Text>
+              </View>
+            );
+          })}
         </View>
 
         <View style={styles.sectionHeader}>
@@ -120,48 +179,68 @@ export default function DashboardScreen({ navigation }) {
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: COLORS.paper },
   container: { padding: SPACING.lg, paddingBottom: 32 },
-  greeting: { fontSize: 14, color: COLORS.inkSoft },
-  name: { fontSize: 26, fontWeight: "800", color: COLORS.ink, marginTop: 2 },
+  welcomeCard: {
+    backgroundColor: COLORS.paperRaised,
+    borderRadius: RADIUS.lg,
+    padding: SPACING.lg,
+    borderWidth: 1,
+    borderColor: COLORS.line,
+    marginBottom: SPACING.md,
+  },
+  greeting: { fontFamily: FONTS.sansMedium, fontSize: 13, color: COLORS.inkSoft },
+  name: { fontFamily: FONTS.display, fontSize: 26, color: COLORS.ink, marginTop: 2 },
   badge: {
     alignSelf: "flex-start",
     backgroundColor: COLORS.violetLight,
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: RADIUS.full,
-    marginTop: 8,
+    marginTop: 10,
+  },
+  badgeText: { fontFamily: FONTS.sansBold, color: COLORS.violet, fontSize: 11 },
+  statsGrid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    justifyContent: "space-between",
+    gap: 10,
     marginBottom: SPACING.lg,
   },
-  badgeText: { color: COLORS.violet, fontSize: 11, fontWeight: "800" },
-  statsRow: { flexDirection: "row", gap: 10, marginBottom: SPACING.lg },
   statCard: {
-    flex: 1,
+    width: "48%",
     backgroundColor: COLORS.paperRaised,
-    borderRadius: RADIUS.md,
-    padding: 14,
+    borderRadius: RADIUS.lg,
+    padding: 16,
     borderWidth: 1,
     borderColor: COLORS.line,
-    alignItems: "center",
   },
-  statNum: { fontSize: 20, fontWeight: "800", color: COLORS.ink, marginTop: 6 },
-  statLabel: { fontSize: 12, color: COLORS.inkSoft, marginTop: 2 },
+  statIconBox: {
+    width: 38,
+    height: 38,
+    borderRadius: 12,
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 10,
+  },
+  statNum: { fontFamily: FONTS.displayBold, fontSize: 24, color: COLORS.ink },
+  statLabel: { fontFamily: FONTS.sansMedium, fontSize: 13, color: COLORS.inkSoft, marginTop: 2 },
   sectionHeader: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
     marginBottom: 12,
   },
-  sectionTitle: { fontSize: 17, fontWeight: "800", color: COLORS.ink },
-  seeAll: { fontSize: 13, fontWeight: "700", color: COLORS.violet },
+  sectionTitle: { fontFamily: FONTS.display, fontSize: 19, color: COLORS.ink },
+  seeAll: { fontFamily: FONTS.sansBold, fontSize: 13, color: COLORS.violet },
   emptyCard: {
     backgroundColor: COLORS.paperRaised,
-    borderRadius: RADIUS.md,
+    borderRadius: RADIUS.lg,
     padding: SPACING.lg,
     borderWidth: 1,
     borderColor: COLORS.line,
     alignItems: "center",
   },
-  emptyTitle: { fontSize: 15, fontWeight: "700", color: COLORS.ink },
-  emptySub: { fontSize: 13, color: COLORS.inkSoft, marginTop: 4, textAlign: "center" },
+  emptyTitle: { fontFamily: FONTS.sansBold, fontSize: 15, color: COLORS.ink },
+  emptySub: { fontFamily: FONTS.sans, fontSize: 13, color: COLORS.inkSoft, marginTop: 4, textAlign: "center" },
   subjectCard: {
     flexDirection: "row",
     alignItems: "center",
@@ -181,6 +260,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  subjectTitle: { fontSize: 15, fontWeight: "700", color: COLORS.ink },
-  subjectMeta: { fontSize: 12, color: COLORS.inkSoft, marginTop: 2 },
+  subjectTitle: { fontFamily: FONTS.sansBold, fontSize: 15, color: COLORS.ink },
+  subjectMeta: { fontFamily: FONTS.sans, fontSize: 12, color: COLORS.inkSoft, marginTop: 2 },
 });

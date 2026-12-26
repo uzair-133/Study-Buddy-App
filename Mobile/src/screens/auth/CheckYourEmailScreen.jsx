@@ -2,7 +2,7 @@ import React from "react";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Mail } from "lucide-react-native";
-import { COLORS, RADIUS, SPACING } from "../../constants/theme";
+import { COLORS, FONTS, RADIUS, SPACING } from "../../constants/theme";
 
 export default function CheckYourEmailScreen({ route, navigation }) {
   const email = route.params?.email || "your email";
@@ -51,14 +51,14 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     marginBottom: SPACING.md,
   },
-  title: { fontSize: 22, fontWeight: "800", color: COLORS.ink, marginBottom: 8 },
-  body: { fontSize: 14, color: COLORS.inkSoft, textAlign: "center", lineHeight: 22, marginBottom: 22 },
-  bold: { fontWeight: "700", color: COLORS.ink },
+  title: { fontFamily: FONTS.display, fontSize: 22, color: COLORS.ink, marginBottom: 8 },
+  body: { fontFamily: FONTS.sans, fontSize: 14, color: COLORS.inkSoft, textAlign: "center", lineHeight: 22, marginBottom: 22 },
+  bold: { fontFamily: FONTS.sansBold, color: COLORS.ink },
   primaryBtn: {
     backgroundColor: COLORS.violet,
     paddingVertical: 13,
     paddingHorizontal: 28,
     borderRadius: RADIUS.md,
   },
-  primaryBtnText: { color: COLORS.paperRaised, fontSize: 15, fontWeight: "700" },
+  primaryBtnText: { fontFamily: FONTS.sansBold, color: COLORS.paperRaised, fontSize: 15 },
 });

@@ -4,7 +4,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import * as WebBrowser from "expo-web-browser";
 import { LogOut, ShieldCheck, User } from "lucide-react-native";
 import { useAuth } from "../../context/AuthContext";
-import { COLORS, RADIUS, SPACING } from "../../constants/theme";
+import { COLORS, FONTS, RADIUS, SPACING } from "../../constants/theme";
 
 const PRIVACY_URL =
   process.env.EXPO_PUBLIC_PRIVACY_URL || "https://stowrack-study.netlify.app/privacy-policy";
@@ -57,7 +57,7 @@ export default function ProfileScreen() {
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: COLORS.paper },
   container: { flex: 1, padding: SPACING.lg },
-  title: { fontSize: 24, fontWeight: "800", color: COLORS.ink, marginBottom: SPACING.lg },
+  title: { fontFamily: FONTS.display, fontSize: 24, color: COLORS.ink, marginBottom: SPACING.lg },
   profileCard: {
     flexDirection: "row",
     alignItems: "center",
@@ -77,9 +77,9 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  name: { fontSize: 18, fontWeight: "800", color: COLORS.ink },
-  email: { fontSize: 13, color: COLORS.inkSoft, marginTop: 2 },
-  role: { fontSize: 11, fontWeight: "800", color: COLORS.violet, marginTop: 4 },
+  name: { fontFamily: FONTS.display, fontSize: 18, color: COLORS.ink },
+  email: { fontFamily: FONTS.sans, fontSize: 13, color: COLORS.inkSoft, marginTop: 2 },
+  role: { fontFamily: FONTS.sansBold, fontSize: 11, color: COLORS.violet, marginTop: 4 },
   menuBtn: {
     flexDirection: "row",
     alignItems: "center",
@@ -92,6 +92,6 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   logoutBtn: { borderColor: COLORS.dangerLight },
-  menuText: { fontSize: 15, fontWeight: "700", color: COLORS.ink },
-  version: { textAlign: "center", color: COLORS.inkSoft, fontSize: 12, marginTop: "auto" },
+  menuText: { fontFamily: FONTS.sansBold, fontSize: 15, color: COLORS.ink },
+  version: { fontFamily: FONTS.sans, textAlign: "center", color: COLORS.inkSoft, fontSize: 12, marginTop: "auto" },
 });

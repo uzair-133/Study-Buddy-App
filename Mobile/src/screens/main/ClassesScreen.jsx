@@ -4,7 +4,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Users } from "lucide-react-native";
 import api from "../../api/axios";
 import { useAuth } from "../../context/AuthContext";
-import { COLORS, RADIUS, SPACING } from "../../constants/theme";
+import { COLORS, FONTS, RADIUS, SPACING } from "../../constants/theme";
 
 export default function ClassesScreen() {
   const { user } = useAuth();
@@ -16,7 +16,7 @@ export default function ClassesScreen() {
     try {
       const endpoint = isTeacher ? "/api/class/getMyClass" : "/api/class/getJoinedClass";
       const res = await api.get(endpoint);
-      const list = res.data?.classes || res.data?.joinedClasses || res.data?.myClasses || [];
+      const list = res.data?.data || res.data?.classes || res.data?.joinedClasses || res.data?.myClasses || [];
       setClasses(Array.isArray(list) ? list : []);
     } catch (err) {
       console.warn("Failed to load classes:", err.message);
@@ -74,9 +74,9 @@ export default function ClassesScreen() {
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: COLORS.paper },
   header: { paddingHorizontal: SPACING.lg, paddingTop: SPACING.md, paddingBottom: SPACING.sm },
-  title: { fontSize: 24, fontWeight: "800", color: COLORS.ink },
+  title: { fontFamily: FONTS.display, fontSize: 24, color: COLORS.ink },
   list: { paddingHorizontal: SPACING.lg, paddingBottom: 24 },
-  emptyText: { textAlign: "center", color: COLORS.inkSoft, marginTop: 40, fontSize: 14 },
+  emptyText: { fontFamily: FONTS.sans, textAlign: "center", color: COLORS.inkSoft, marginTop: 40, fontSize: 14 },
   card: {
     flexDirection: "row",
     alignItems: "center",
@@ -96,6 +96,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  cardTitle: { fontSize: 15, fontWeight: "700", color: COLORS.ink },
-  cardMeta: { fontSize: 12, color: COLORS.inkSoft, marginTop: 2 },
+  cardTitle: { fontFamily: FONTS.sansBold, fontSize: 15, color: COLORS.ink },
+  cardMeta: { fontFamily: FONTS.sans, fontSize: 12, color: COLORS.inkSoft, marginTop: 2 },
 });

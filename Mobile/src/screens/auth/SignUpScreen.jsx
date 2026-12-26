@@ -12,7 +12,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useAuth } from "../../context/AuthContext";
-import { COLORS, RADIUS, SPACING } from "../../constants/theme";
+import { COLORS, FONTS, RADIUS, SPACING } from "../../constants/theme";
 
 export default function SignUpScreen({ navigation }) {
   const { signup } = useAuth();
@@ -139,8 +139,8 @@ export default function SignUpScreen({ navigation }) {
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: COLORS.paper },
   container: { flexGrow: 1, justifyContent: "center", padding: SPACING.lg },
-  title: { fontSize: 26, fontWeight: "800", color: COLORS.ink, textAlign: "center" },
-  sub: { fontSize: 14, color: COLORS.inkSoft, textAlign: "center", marginTop: 4, marginBottom: SPACING.lg },
+  title: { fontFamily: FONTS.display, fontSize: 26, color: COLORS.ink, textAlign: "center" },
+  sub: { fontFamily: FONTS.sans, fontSize: 14, color: COLORS.inkSoft, textAlign: "center", marginTop: 4, marginBottom: SPACING.lg },
   card: {
     backgroundColor: COLORS.paperRaised,
     borderRadius: RADIUS.lg,
@@ -154,8 +154,8 @@ const styles = StyleSheet.create({
     borderRadius: RADIUS.sm,
     marginBottom: SPACING.md,
   },
-  errorText: { color: COLORS.danger, fontSize: 13, fontWeight: "600" },
-  label: { fontSize: 13, fontWeight: "700", color: COLORS.ink, marginBottom: 6, marginTop: 10 },
+  errorText: { fontFamily: FONTS.sansSemi, color: COLORS.danger, fontSize: 13 },
+  label: { fontFamily: FONTS.sansSemi, fontSize: 13, color: COLORS.ink, marginBottom: 6, marginTop: 10 },
   roleRow: { flexDirection: "row", gap: 10, marginBottom: 4 },
   roleBtn: {
     flex: 1,
@@ -167,7 +167,7 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.paper,
   },
   roleBtnActive: { backgroundColor: COLORS.violet, borderColor: COLORS.violet },
-  roleText: { fontWeight: "700", color: COLORS.inkSoft },
+  roleText: { fontFamily: FONTS.sansBold, color: COLORS.inkSoft },
   roleTextActive: { color: COLORS.paperRaised },
   input: {
     borderWidth: 1,
@@ -176,6 +176,7 @@ const styles = StyleSheet.create({
     borderRadius: RADIUS.sm,
     paddingHorizontal: 14,
     paddingVertical: 12,
+    fontFamily: FONTS.sans,
     fontSize: 15,
     color: COLORS.ink,
   },
@@ -187,8 +188,8 @@ const styles = StyleSheet.create({
     marginTop: 20,
   },
   disabledBtn: { opacity: 0.7 },
-  primaryBtnText: { color: COLORS.paperRaised, fontSize: 16, fontWeight: "700" },
+  primaryBtnText: { fontFamily: FONTS.sansBold, color: COLORS.paperRaised, fontSize: 16 },
   footerRow: { flexDirection: "row", justifyContent: "center", marginTop: 18 },
-  footerText: { color: COLORS.inkSoft, fontSize: 14 },
-  linkText: { color: COLORS.violet, fontSize: 14, fontWeight: "700" },
+  footerText: { fontFamily: FONTS.sans, color: COLORS.inkSoft, fontSize: 14 },
+  linkText: { fontFamily: FONTS.sansBold, color: COLORS.violet, fontSize: 14 },
 });

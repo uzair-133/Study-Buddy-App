@@ -12,7 +12,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { BookOpen, Plus, Trash2 } from "lucide-react-native";
 import api from "../../api/axios";
-import { COLORS, RADIUS, SPACING } from "../../constants/theme";
+import { COLORS, FONTS, RADIUS, SPACING } from "../../constants/theme";
 
 export default function SubjectsScreen() {
   const [subjects, setSubjects] = useState([]);
@@ -128,7 +128,7 @@ export default function SubjectsScreen() {
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: COLORS.paper },
   header: { paddingHorizontal: SPACING.lg, paddingTop: SPACING.md, paddingBottom: SPACING.sm },
-  title: { fontSize: 24, fontWeight: "800", color: COLORS.ink },
+  title: { fontFamily: FONTS.display, fontSize: 24, color: COLORS.ink },
   addRow: { flexDirection: "row", paddingHorizontal: SPACING.lg, gap: 10, marginBottom: 12 },
   input: {
     flex: 1,
@@ -138,6 +138,7 @@ const styles = StyleSheet.create({
     borderRadius: RADIUS.md,
     paddingHorizontal: 14,
     paddingVertical: 11,
+    fontFamily: FONTS.sans,
     fontSize: 15,
     color: COLORS.ink,
   },
@@ -150,7 +151,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   list: { paddingHorizontal: SPACING.lg, paddingBottom: 24 },
-  emptyText: { textAlign: "center", color: COLORS.inkSoft, marginTop: 40, fontSize: 14 },
+  emptyText: { fontFamily: FONTS.sans, textAlign: "center", color: COLORS.inkSoft, marginTop: 40, fontSize: 14 },
   card: {
     flexDirection: "row",
     alignItems: "center",
@@ -170,6 +171,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  cardTitle: { flex: 1, fontSize: 15, fontWeight: "700", color: COLORS.ink },
+  cardTitle: { flex: 1, fontFamily: FONTS.sansBold, fontSize: 15, color: COLORS.ink },
   delBtn: { padding: 6 },
 });

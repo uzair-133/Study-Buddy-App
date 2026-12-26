@@ -13,7 +13,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { BookOpen, Eye, EyeOff } from "lucide-react-native";
 import { useAuth } from "../../context/AuthContext";
-import { COLORS, RADIUS, SPACING } from "../../constants/theme";
+import { COLORS, FONTS, RADIUS, SPACING } from "../../constants/theme";
 
 export default function LoginScreen({ navigation }) {
   const { login } = useAuth();
@@ -141,8 +141,8 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     marginBottom: SPACING.sm,
   },
-  brandTitle: { fontSize: 26, fontWeight: "800", color: COLORS.ink },
-  brandSub: { fontSize: 14, color: COLORS.inkSoft, marginTop: 4, textAlign: "center" },
+  brandTitle: { fontFamily: FONTS.display, fontSize: 26, color: COLORS.ink },
+  brandSub: { fontFamily: FONTS.sans, fontSize: 14, color: COLORS.inkSoft, marginTop: 4, textAlign: "center" },
   card: {
     backgroundColor: COLORS.paperRaised,
     borderRadius: RADIUS.lg,
@@ -156,8 +156,8 @@ const styles = StyleSheet.create({
     borderRadius: RADIUS.sm,
     marginBottom: SPACING.md,
   },
-  errorText: { color: COLORS.danger, fontSize: 13, fontWeight: "600" },
-  label: { fontSize: 13, fontWeight: "700", color: COLORS.ink, marginBottom: 6, marginTop: 10 },
+  errorText: { fontFamily: FONTS.sansSemi, color: COLORS.danger, fontSize: 13 },
+  label: { fontFamily: FONTS.sansSemi, fontSize: 13, color: COLORS.ink, marginBottom: 6, marginTop: 10 },
   input: {
     borderWidth: 1,
     borderColor: COLORS.line,
@@ -165,6 +165,7 @@ const styles = StyleSheet.create({
     borderRadius: RADIUS.sm,
     paddingHorizontal: 14,
     paddingVertical: 12,
+    fontFamily: FONTS.sans,
     fontSize: 15,
     color: COLORS.ink,
   },
@@ -176,7 +177,7 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.paper,
     borderRadius: RADIUS.sm,
   },
-  passwordInput: { flex: 1, paddingHorizontal: 14, paddingVertical: 12, fontSize: 15, color: COLORS.ink },
+  passwordInput: { flex: 1, paddingHorizontal: 14, paddingVertical: 12, fontFamily: FONTS.sans, fontSize: 15, color: COLORS.ink },
   eyeBtn: { paddingHorizontal: 12 },
   forgotLink: { alignSelf: "flex-end", marginTop: 10, marginBottom: 18 },
   primaryBtn: {
@@ -186,8 +187,8 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   disabledBtn: { opacity: 0.7 },
-  primaryBtnText: { color: COLORS.paperRaised, fontSize: 16, fontWeight: "700" },
+  primaryBtnText: { fontFamily: FONTS.sansBold, color: COLORS.paperRaised, fontSize: 16 },
   footerRow: { flexDirection: "row", justifyContent: "center", marginTop: 18 },
-  footerText: { color: COLORS.inkSoft, fontSize: 14 },
-  linkText: { color: COLORS.violet, fontSize: 14, fontWeight: "700" },
+  footerText: { fontFamily: FONTS.sans, color: COLORS.inkSoft, fontSize: 14 },
+  linkText: { fontFamily: FONTS.sansBold, color: COLORS.violet, fontSize: 14 },
 });

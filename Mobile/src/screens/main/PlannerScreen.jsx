@@ -10,7 +10,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { CheckCircle2, Circle } from "lucide-react-native";
 import api from "../../api/axios";
-import { COLORS, RADIUS, SPACING } from "../../constants/theme";
+import { COLORS, FONTS, RADIUS, SPACING } from "../../constants/theme";
 
 export default function PlannerScreen() {
   const [tasks, setTasks] = useState([]);
@@ -86,9 +86,9 @@ export default function PlannerScreen() {
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: COLORS.paper },
   header: { paddingHorizontal: SPACING.lg, paddingTop: SPACING.md, paddingBottom: SPACING.sm },
-  title: { fontSize: 24, fontWeight: "800", color: COLORS.ink },
+  title: { fontFamily: FONTS.display, fontSize: 24, color: COLORS.ink },
   list: { paddingHorizontal: SPACING.lg, paddingBottom: 24 },
-  emptyText: { textAlign: "center", color: COLORS.inkSoft, marginTop: 40, fontSize: 14 },
+  emptyText: { fontFamily: FONTS.sans, textAlign: "center", color: COLORS.inkSoft, marginTop: 40, fontSize: 14 },
   card: {
     flexDirection: "row",
     alignItems: "center",
@@ -100,7 +100,7 @@ const styles = StyleSheet.create({
     marginBottom: 10,
     gap: 12,
   },
-  cardTitle: { fontSize: 15, fontWeight: "700", color: COLORS.ink },
+  cardTitle: { fontFamily: FONTS.sansBold, fontSize: 15, color: COLORS.ink },
   completed: { textDecorationLine: "line-through", color: COLORS.inkSoft },
-  cardMeta: { fontSize: 12, color: COLORS.inkSoft, marginTop: 2 },
+  cardMeta: { fontFamily: FONTS.sans, fontSize: 12, color: COLORS.inkSoft, marginTop: 2 },
 });

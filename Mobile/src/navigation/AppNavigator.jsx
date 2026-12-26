@@ -6,7 +6,7 @@ import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import { BookOpen, CalendarCheck, Home, User, Users } from "lucide-react-native";
 
 import { useAuth } from "../context/AuthContext";
-import { COLORS } from "../constants/theme";
+import { COLORS, FONTS } from "../constants/theme";
 
 import LoginScreen from "../screens/auth/LoginScreen";
 import SignUpScreen from "../screens/auth/SignUpScreen";
@@ -29,6 +29,7 @@ function MainTabs() {
         headerShown: false,
         tabBarActiveTintColor: COLORS.violet,
         tabBarInactiveTintColor: COLORS.inkSoft,
+        tabBarLabelStyle: { fontFamily: FONTS.sansSemi, fontSize: 11 },
         tabBarStyle: {
           backgroundColor: COLORS.paperRaised,
           borderTopColor: COLORS.line,
