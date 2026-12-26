@@ -1,0 +1,38 @@
+{
+  "expo": {
+    "name": "StowRack Study",
+    "slug": "stowrack-study",
+    "scheme": "stowrack",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "splash": {
+      "image": "./assets/icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#F1EEFB"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.stowrack.study"
+    },
+    "android": {
+      "package": "com.stowrack.study",
+      "versionCode": 1,
+      "permissions": [],
+      "adaptiveIcon": {
+        "backgroundColor": "#6C4FD6",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      }
+    },
+    "plugins": [
+      "expo-secure-store",
+      "expo-web-browser"
+    ],
+    "web": {
+      "favicon": "./assets/favicon.png"
+    }
+  }
+}
