@@ -1,13 +1,16 @@
 import axios from "axios";
 
-const baseURL = import.meta.env.VITE_API_URL || 
-  (import.meta.env.MODE === "development" 
-    ? "http://localhost:3000" 
-    : "https://studybuddy-backend-zmy9.onrender.com");
+const rawUrl = import.meta.env.VITE_API_URL || (import.meta.env.DEV ? "http://localhost:3000" : "");
+const baseURL = rawUrl.trim().replace(/\/+$/, "");
+
+if (!baseURL) {
+  console.error("VITE_API_URL is not configured for production.");
+}
 
 const api = axios.create({
-  baseURL: baseURL,
+  baseURL,
   withCredentials: true,
+  timeout: 30000,
 });
 
 // Send Bearer token fallback for iOS/Safari where cross-site cookies are blocked
