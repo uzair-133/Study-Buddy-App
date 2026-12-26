@@ -20,9 +20,9 @@ router.get('/me', authUser, authController.getMe);
 router.get('/verify-email/:token', authController.verifyEmail);
 
 // /api/auth/forgot-password
-router.post('/forgot-password', authLimit, authController.forgetPassword);
+router.post('/forgot-password', authLimit, ValidationRules.forgotPasswordValidationRules, authController.forgetPassword);
 
 // /api/auth/reset-password/:token
-router.post('/reset-password/:token', authLimit, authController.resetPassword);
+router.post('/reset-password/:token', authLimit, ValidationRules.resetPasswordValidationRules, authController.resetPassword);
 
 module.exports = router;

@@ -2,17 +2,32 @@ const express = require("express");
 const router = express.Router();
 const multer = require("multer");
 
+const ALLOWED_QUIZ_MIME_TYPES = new Set([
+  "application/pdf",
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "text/plain",
+]);
+
 const upload = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: 25 * 1024 * 1024 } // 25MB max file upload limit
+  limits: { fileSize: 25 * 1024 * 1024 }, // 25MB max file upload limit
+  fileFilter: (req, file, cb) => {
+    if (ALLOWED_QUIZ_MIME_TYPES.has(file.mimetype)) {
+      cb(null, true);
+    } else {
+      cb(new Error("Unsupported file type. Allowed: PDF, JPG, PNG, WEBP, TXT."));
+    }
+  },
 });
 
 const uploadMiddleware = (req, res, next) => {
   upload.any()(req, res, (err) => {
     if (err instanceof multer.MulterError) {
-      return res.status(400).json({ message: `Multer Error: ${err.message}` });
+      return res.status(400).json({ message: `Upload error: ${err.message}` });
     } else if (err) {
-      return res.status(500).json({ message: `Upload Error: ${err.message}` });
+      return res.status(400).json({ message: err.message || "Invalid file upload" });
     }
     if (req.files && req.files.length > 0) {
       req.file = req.files[0];

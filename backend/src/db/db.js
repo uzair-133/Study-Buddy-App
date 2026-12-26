@@ -1,19 +1,29 @@
-const mongoose = require('mongoose');
+const mongoose = require("mongoose");
 
-let isConnected = false;
+// Ek hi DB connection reuse karne ke liye (Vercel par zaroori hai)
+let dbConnection = null;
 
 const ConnectToDb = async () => {
-    if (isConnected || mongoose.connection.readyState >= 1) {
-        return;
-    }
+  // Agar pehle se connected hai to dobara connect mat karo
+  if (mongoose.connection.readyState === 1) {
+    return mongoose.connection;
+  }
 
-    try {
-        await mongoose.connect(process.env.MONGO_URI);
-        isConnected = true;
-        console.log("MongoDB is Connected");
-    } catch (err) {
-        console.error("MongoDB Connection Error:", err.message || err);
-    }
+  // Agar connection already chal raha hai to usi ka wait karo
+  if (!dbConnection) {
+    dbConnection = mongoose.connect(process.env.MONGO_URI, {
+      serverSelectionTimeoutMS: 10000,
+    });
+  }
+
+  try {
+    await dbConnection;
+    return mongoose.connection;
+  } catch (err) {
+    dbConnection = null; // Fail ho to next request par dobara try ho sake
+    console.error("MongoDB connection error:", err.message);
+    throw err;
+  }
 };
 
 module.exports = ConnectToDb;

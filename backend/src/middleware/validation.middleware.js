@@ -1,50 +1,70 @@
-const { body, validationResult } = require('express-validator')
-
+const { body, validationResult } = require('express-validator');
 
 const validateResult = (req, res, next) => {
     const errors = validationResult(req);
     if (!errors.isEmpty()) {
         return res.status(400).json({
-            errors: errors.array()
-        })
+            message: errors.array()[0].msg,
+            errors: errors.array(),
+        });
     }
-    next()
-}
+    next();
+};
 
 const signupUserValidationRules = [
-
     body("name")
-    .isString()
-    .withMessage("username must be a string")
-    .isLength({min:3, max:20})
-    .withMessage("Length is too short. name must be 3 to 20 character"),
-
+        .trim()
+        .isString()
+        .withMessage("Username must be a string")
+        .isLength({ min: 3, max: 30 })
+        .withMessage("Name must be 3 to 30 characters long"),
 
     body("email")
-    .isEmail()
-    .withMessage("Invalid email address"),
-
+        .trim()
+        .isEmail()
+        .withMessage("Invalid email address"),
 
     body("password")
-    .isLength({min:6, max:20})
-    .withMessage("Password must be 6 to 20 character long"),
+        .isLength({ min: 6, max: 64 })
+        .withMessage("Password must be 6 to 64 characters long"),
 
-    validateResult
-]
+    validateResult,
+];
 
 const loginUserValidationRules = [
     body("email")
-    .isEmail()
-    .withMessage("Invalid email address"),
+        .trim()
+        .isEmail()
+        .withMessage("Invalid email address"),
 
     body("password")
-    .isLength({min:6, max:20})
-    .withMessage("Password must be 6 to 20 character long"),
+        .isLength({ min: 6, max: 64 })
+        .withMessage("Password must be 6 to 64 characters long"),
 
-    validateResult
-]
+    validateResult,
+];
+
+const forgotPasswordValidationRules = [
+    body("email")
+        .trim()
+        .isEmail()
+        .withMessage("Please provide a valid email address"),
+
+    validateResult,
+];
+
+const resetPasswordValidationRules = [
+    body("newPassword")
+        .isString()
+        .isLength({ min: 6, max: 64 })
+        .withMessage("Password must be 6 to 64 characters long"),
+
+    validateResult,
+];
 
 module.exports = {
     signupUserValidationRules,
-    loginUserValidationRules
-}
+    loginUserValidationRules,
+    forgotPasswordValidationRules,
+    resetPasswordValidationRules,
+};

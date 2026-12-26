@@ -24,17 +24,36 @@ const storage = multer.diskStorage({
   }
 });
 
+const ALLOWED_MIME_TYPES = new Set([
+  "application/pdf",
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "text/plain",
+  "application/msword",
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  "application/vnd.ms-powerpoint",
+  "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+]);
+
 const upload = multer({
   storage,
-  limits: { fileSize: 25 * 1024 * 1024 } // 25MB max file size limit
+  limits: { fileSize: 25 * 1024 * 1024 }, // 25MB max file size limit
+  fileFilter: (req, file, cb) => {
+    if (ALLOWED_MIME_TYPES.has(file.mimetype)) {
+      cb(null, true);
+    } else {
+      cb(new Error("Unsupported file type. Allowed: PDF, images (JPG/PNG/WEBP), TXT, DOC/DOCX, PPT/PPTX."));
+    }
+  },
 });
 
 const uploadMiddleware = (req, res, next) => {
   upload.any()(req, res, (err) => {
     if (err instanceof multer.MulterError) {
-      return res.status(400).json({ message: `Multer Error: ${err.message}` });
+      return res.status(400).json({ message: `Upload error: ${err.message}` });
     } else if (err) {
-      return res.status(500).json({ message: `Upload Error: ${err.message}` });
+      return res.status(400).json({ message: err.message || "Invalid file upload" });
     }
     if (req.files && req.files.length > 0) {
       req.file = req.files[0];
