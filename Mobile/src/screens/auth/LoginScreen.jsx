@@ -13,11 +13,15 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Eye, EyeOff } from "lucide-react-native";
 import { useAuth } from "../../context/AuthContext";
-import { COLORS, FONTS, RADIUS, SPACING } from "../../constants/theme";
+import { COLORS, FONTS, RADIUS, SHADOWS, SPACING } from "../../constants/theme";
+import { useResponsive } from "../../utils/responsive";
+import MobileNavbar from "../../components/MobileNavbar";
+import FadeInView from "../../components/FadeInView";
 
 // 1-to-1 match of Frontend/src/Pages/Login.jsx
 export default function LoginScreen({ navigation }) {
   const { login } = useAuth();
+  const { horizontalPadding, authMaxWidth } = useResponsive();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -55,15 +59,20 @@ export default function LoginScreen({ navigation }) {
   };
 
   return (
-    <SafeAreaView style={styles.safe}>
+    <SafeAreaView style={styles.safe} edges={["top", "left", "right"]}>
+      <MobileNavbar navigation={navigation} />
       <KeyboardAvoidingView
         style={{ flex: 1 }}
         behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
-        <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
-          <Text style={styles.brand}>StowRack Study</Text>
+        <ScrollView
+          contentContainerStyle={[styles.container, { paddingHorizontal: horizontalPadding }]}
+          keyboardShouldPersistTaps="handled"
+        >
+          <FadeInView style={[styles.wrap, { maxWidth: authMaxWidth }]}>
+            <Text style={styles.brand}>StowRack Study</Text>
 
-          <View style={styles.card}>
+            <View style={styles.card}>
             <Text style={styles.heading}>Welcome back</Text>
             <Text style={styles.subheading}>Log in to pick up right where you left off.</Text>
 
@@ -128,7 +137,8 @@ export default function LoginScreen({ navigation }) {
                 <Text style={styles.linkText}>Sign up</Text>
               </TouchableOpacity>
             </View>
-          </View>
+            </View>
+          </FadeInView>
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -137,7 +147,8 @@ export default function LoginScreen({ navigation }) {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: COLORS.paper },
-  container: { flexGrow: 1, justifyContent: "center", paddingHorizontal: 18, paddingVertical: 24 },
+  container: { flexGrow: 1, justifyContent: "center", paddingVertical: 24 },
+  wrap: { width: "100%", alignSelf: "center" },
   brand: {
     textAlign: "center",
     fontFamily: FONTS.display,
@@ -151,6 +162,7 @@ const styles = StyleSheet.create({
     padding: 24,
     borderWidth: 1,
     borderColor: COLORS.line,
+    ...SHADOWS.lg,
   },
   heading: { fontFamily: FONTS.display, fontSize: 24, color: COLORS.ink },
   subheading: { fontFamily: FONTS.sans, fontSize: 13, color: COLORS.inkSoft, marginTop: 4, marginBottom: 14 },

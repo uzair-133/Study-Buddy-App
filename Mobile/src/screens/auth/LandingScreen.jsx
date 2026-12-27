@@ -1,8 +1,7 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   Animated,
   Easing,
-  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -16,12 +15,13 @@ import {
   CircleCheck,
   CircleQuestionMark,
   FilePenLine,
-  Menu,
   Sparkles,
-  X,
   Zap,
 } from "lucide-react-native";
 import { COLORS, FONTS, FONT_SIZE, RADIUS, SHADOWS } from "../../constants/theme";
+import { useResponsive } from "../../utils/responsive";
+import MobileNavbar from "../../components/MobileNavbar";
+import FadeInView from "../../components/FadeInView";
 
 // Content copied 1:1 from Frontend/src/Components/Feature.jsx
 const FEATURES = [
@@ -76,14 +76,21 @@ const STEPS = [
 
 const HERO_CHECKS = ["AI Quiz from PDFs", "Smart Study Planner", "Teacher & Student Classes"];
 
-// Lined-paper rules: web uses repeating-linear-gradient(#fff, #fff 27px, #EDEAF7 28px)
 const RULE_GAP = 28;
-const NOTE_MIN_HEIGHT = 170; // min-h-42.5
+const NOTE_MIN_HEIGHT = 170;
 
-export default function LandingScreen({ navigation }) {
+export default function LandingScreen({ navigation, route }) {
   const scrollRef = useRef(null);
-  const [menuOpen, setMenuOpen] = useState(false);
-  const [sectionY, setSectionY] = useState({ features: 0, how: 0 });
+  const { horizontalPadding, maxContentWidth, isTablet, isSmallPhone, height, scaleFont } =
+    useResponsive();
+
+  const [sectionY, setSectionY] = useState({
+    problem: 500,
+    features: 900,
+    how: 1500,
+    cta: 2000,
+  });
+  const [scrollBottom, setScrollBottom] = useState(height);
 
   // Hero animations: sbFadeType (4.5s) + sbBlink (0.9s steps) from index.css
   const typeOpacity = useRef(new Animated.Value(0)).current;
@@ -94,14 +101,14 @@ export default function LandingScreen({ navigation }) {
       Animated.sequence([
         Animated.timing(typeOpacity, {
           toValue: 1,
-          duration: 810, // 0% -> 18%
+          duration: 810,
           easing: Easing.inOut(Easing.ease),
           useNativeDriver: true,
         }),
-        Animated.delay(3015), // hold 18% -> 85%
+        Animated.delay(3015),
         Animated.timing(typeOpacity, {
           toValue: 0,
-          duration: 675, // 85% -> 100%
+          duration: 675,
           easing: Easing.inOut(Easing.ease),
           useNativeDriver: true,
         }),
@@ -121,191 +128,242 @@ export default function LandingScreen({ navigation }) {
     };
   }, [typeOpacity, cursorOpacity]);
 
-  const scrollToSection = (key) => {
-    setMenuOpen(false);
-    scrollRef.current?.scrollTo({ y: Math.max(sectionY[key] - 16, 0), animated: true });
+  // Smooth ScrollToHash equivalent (in-screen & cross-screen via route.params.scrollTo)
+  const scrollToSection = useCallback(
+    (key) => {
+      const targetY = sectionY[key];
+      if (typeof targetY === "number") {
+        scrollRef.current?.scrollTo({ y: Math.max(targetY - 16, 0), animated: true });
+      }
+    },
+    [sectionY]
+  );
+
+  useEffect(() => {
+    const target = route?.params?.scrollTo;
+    if (target && typeof sectionY[target] === "number") {
+      const timer = setTimeout(() => {
+        scrollToSection(target);
+      }, 150);
+      return () => clearTimeout(timer);
+    }
+  }, [route?.params?.scrollTo, route?.params?._ts, sectionY, scrollToSection]);
+
+  const handleScroll = (e) => {
+    const { contentOffset, layoutMeasurement } = e.nativeEvent;
+    const nextBottom = contentOffset.y + layoutMeasurement.height;
+    if (nextBottom > scrollBottom) {
+      setScrollBottom(nextBottom);
+    }
   };
 
-  const goTo = (screen) => {
-    setMenuOpen(false);
-    navigation.navigate(screen);
+  const isVisible = (key) => scrollBottom >= sectionY[key] - 60;
+  const containerStyle = {
+    width: "100%",
+    maxWidth: maxContentWidth,
+    alignSelf: "center",
+    paddingHorizontal: horizontalPadding,
   };
 
   const ruleLines = Array.from({ length: 8 }, (_, i) => i);
 
   return (
     <SafeAreaView style={styles.safe} edges={["top", "left", "right"]}>
-      {/* Navbar.jsx -> sticky mobile header (logo + menu icon) */}
-      <View style={styles.headerWrap}>
-        <View style={styles.navBar}>
-          <View style={styles.logoRow}>
-            <View style={styles.logoBadge}>
-              <BookOpen size={17} color={COLORS.paperRaised} />
-            </View>
-            <Text style={styles.logoText}>StowRack Study</Text>
-          </View>
-          <Pressable
-            onPress={() => setMenuOpen((prev) => !prev)}
-            style={({ pressed }) => [styles.menuBtn, pressed && { backgroundColor: COLORS.paper }]}
-            accessibilityLabel="Toggle navigation menu"
-          >
-            {menuOpen ? <X size={20} color={COLORS.ink} /> : <Menu size={20} color={COLORS.ink} />}
-          </Pressable>
-        </View>
-
-        {menuOpen ? (
-          <View style={styles.menuPanel}>
-            <TouchableOpacity onPress={() => scrollToSection("features")}>
-              <Text style={styles.menuLink}>Features</Text>
-            </TouchableOpacity>
-            <TouchableOpacity onPress={() => scrollToSection("how")}>
-              <Text style={styles.menuLink}>How it works</Text>
-            </TouchableOpacity>
-            <View style={styles.menuDivider} />
-            <View style={styles.menuBtnRow}>
-              <TouchableOpacity style={styles.menuOutlineBtn} onPress={() => goTo("Login")}>
-                <Text style={styles.menuOutlineText}>Log in</Text>
-              </TouchableOpacity>
-              <TouchableOpacity style={styles.menuFilledBtn} onPress={() => goTo("SignUp")}>
-                <Text style={styles.menuFilledText}>Sign Up Free</Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-        ) : null}
-      </View>
+      <MobileNavbar
+        navigation={navigation}
+        onScrollToSection={scrollToSection}
+        onLogoPress={() => scrollRef.current?.scrollTo({ y: 0, animated: true })}
+      />
 
       <ScrollView
         ref={scrollRef}
         style={styles.scroll}
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
+        onScroll={handleScroll}
+        scrollEventThrottle={16}
       >
         {/* ---------- Hero.jsx ---------- */}
-        <View style={styles.hero}>
+        <View style={[styles.hero, containerStyle]}>
           <View style={styles.heroGlowViolet} pointerEvents="none" />
           <View style={styles.heroGlowCoral} pointerEvents="none" />
 
-          <View style={styles.heroBadge}>
-            <Sparkles size={13} color={COLORS.violet} />
-            <Text style={styles.heroBadgeText}>Built for exam season</Text>
-          </View>
+          <FadeInView visible direction="up" delay={40}>
+            <View style={styles.heroBadge}>
+              <Sparkles size={13} color={COLORS.violet} />
+              <Text style={styles.heroBadgeText}>Built for exam season</Text>
+            </View>
 
-          <Text style={styles.heroTitle}>
-            Every note, slide and scribble <Text style={styles.heroTitleEm}>in one place</Text>.
-          </Text>
+            <Text
+              style={[
+                styles.heroTitle,
+                {
+                  fontSize: scaleFont(isTablet ? 44 : 36),
+                  lineHeight: Math.round(scaleFont(isTablet ? 44 : 36) * 1.16),
+                },
+              ]}
+            >
+              Every note, slide and scribble <Text style={styles.heroTitleEm}>in one place</Text>.
+            </Text>
 
-          <Text style={styles.heroPara}>
-            StowRack Study organizes your lectures, slides and handwritten notes by subject and
-            chapter — then pulls it all together the moment you tell it what's on the exam.
-          </Text>
+            <Text style={styles.heroPara}>
+              StowRack Study organizes your lectures, slides and handwritten notes by subject and
+              chapter — then pulls it all together the moment you tell it what's on the exam.
+            </Text>
 
-          <View style={styles.heroBtnRow}>
-            <TouchableOpacity style={styles.primaryBtn} onPress={() => goTo("SignUp")}>
-              <Text style={styles.primaryBtnText}>Get Started — It's Free</Text>
-              <ArrowRight size={16} color={COLORS.paperRaised} />
-            </TouchableOpacity>
-            <TouchableOpacity style={styles.secondaryBtn} onPress={() => scrollToSection("how")}>
-              <Text style={styles.secondaryBtnText}>See how it works</Text>
-            </TouchableOpacity>
-          </View>
+            <View style={styles.heroBtnRow}>
+              <TouchableOpacity
+                style={[styles.primaryBtn, isSmallPhone && { width: "100%", justifyContent: "center" }]}
+                onPress={() => navigation.navigate("SignUp")}
+                activeOpacity={0.85}
+              >
+                <Text style={styles.primaryBtnText}>Get Started — It's Free</Text>
+                <ArrowRight size={16} color={COLORS.paperRaised} />
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[styles.secondaryBtn, isSmallPhone && { width: "100%", alignItems: "center" }]}
+                onPress={() => scrollToSection("how")}
+                activeOpacity={0.8}
+              >
+                <Text style={styles.secondaryBtnText}>See how it works</Text>
+              </TouchableOpacity>
+            </View>
 
-          <View style={styles.heroChecks}>
-            {HERO_CHECKS.map((label) => (
-              <View key={label} style={styles.heroCheckItem}>
-                <CircleCheck size={14} color={COLORS.mint} />
-                <Text style={styles.heroCheckText}>{label}</Text>
-              </View>
-            ))}
-          </View>
-
-          {/* Hero white box: handwriting -> text demo */}
-          <View style={styles.whiteBox}>
-            <View style={styles.whiteBoxTop}>
-              <Text style={styles.whiteBoxLabel}>Chapter 3 · Photo upload</Text>
-              <View style={styles.whiteBoxTagWrap}>
-                <View style={styles.coralTag}>
-                  <Text style={styles.coralTagText}>Handwriting → Text</Text>
+            <View style={styles.heroChecks}>
+              {HERO_CHECKS.map((label) => (
+                <View key={label} style={styles.heroCheckItem}>
+                  <CircleCheck size={14} color={COLORS.mint} />
+                  <Text style={styles.heroCheckText}>{label}</Text>
                 </View>
-                <Text style={styles.autoText}>Auto-converted</Text>
-              </View>
+              ))}
             </View>
+          </FadeInView>
 
-            <View style={styles.whiteBoxBody}>
-              <View style={styles.notePaper}>
-                {ruleLines.map((i) => (
-                  <View
-                    key={i}
-                    pointerEvents="none"
-                    style={[styles.ruleLine, { top: RULE_GAP * (i + 1) - 1 }]}
-                  />
-                ))}
-                <Text style={styles.handNote}>
-                  Newton's 2nd Law:{"\n"}F = m·a — force is{"\n"}proportional to mass{"\n"}and
-                  acceleration.
+          {/* Hero white box: handwriting -> text demo (data-aos="fade-left" delay 120) */}
+          <FadeInView visible direction="left" delay={140}>
+            <View style={styles.whiteBox}>
+              <View style={styles.whiteBoxTop}>
+                <Text style={styles.whiteBoxLabel}>Chapter 3 · Photo upload</Text>
+                <View style={styles.whiteBoxTagWrap}>
+                  <View style={styles.coralTag}>
+                    <Text style={styles.coralTagText}>Handwriting → Text</Text>
+                  </View>
+                  <Text style={styles.autoText}>Auto-converted</Text>
+                </View>
+              </View>
+
+              <View style={[styles.whiteBoxBody, isTablet && { flexDirection: "row" }]}>
+                <View style={[styles.notePaper, isTablet && { flex: 1 }]}>
+                  {ruleLines.map((i) => (
+                    <View
+                      key={i}
+                      pointerEvents="none"
+                      style={[styles.ruleLine, { top: RULE_GAP * (i + 1) - 1 }]}
+                    />
+                  ))}
+                  <Text style={[styles.handNote, { fontSize: scaleFont(18) }]}>
+                    Newton's 2nd Law:{"\n"}F = m·a — force is{"\n"}proportional to mass{"\n"}and
+                    acceleration.
+                  </Text>
+                </View>
+
+                <Text
+                  style={[
+                    styles.flowArrow,
+                    { transform: [{ rotate: isTablet ? "0deg" : "90deg" }] },
+                  ]}
+                >
+                  →
                 </Text>
-              </View>
 
-              <Text style={styles.flowArrow}>→</Text>
-
-              <View style={styles.darkNote}>
-                <Animated.Text style={[styles.darkNoteText, { opacity: typeOpacity }]}>
-                  Newton's Second Law:{"\n"}F = m × a{"\n\n"}Force equals mass times{"\n"}
-                  acceleration.{" "}
-                  <Animated.View style={[styles.cursor, { opacity: cursorOpacity }]} />
-                </Animated.Text>
+                <View style={[styles.darkNote, isTablet && { flex: 1 }]}>
+                  <Animated.Text style={[styles.darkNoteText, { opacity: typeOpacity }]}>
+                    Newton's Second Law:{"\n"}F = m × a{"\n\n"}Force equals mass times{"\n"}
+                    acceleration.{" "}
+                    <Animated.View style={[styles.cursor, { opacity: cursorOpacity }]} />
+                  </Animated.Text>
+                </View>
               </View>
             </View>
-          </View>
+          </FadeInView>
         </View>
 
-        {/* <hr className="mt-4 mx-10 border-gray-300" /> */}
-        <View style={styles.hr} />
+        <View style={[styles.hr, { marginHorizontal: horizontalPadding + 16 }]} />
 
         {/* ---------- ProblemStatement.jsx ---------- */}
-        <View style={styles.section}>
-          <Text style={[styles.handHeading, { color: COLORS.coral }]}>
-            “Where did I even save that chapter 2 handout?”
-          </Text>
-          <Text style={styles.problemPara}>
-            Notes are scattered across notebooks, phone photos and random folders — and the night
-            before a quiz is the worst time to go looking.
-          </Text>
+        <View
+          style={[styles.section, containerStyle]}
+          onLayout={(e) => {
+            const y = e.nativeEvent.layout.y;
+            setSectionY((prev) => ({ ...prev, problem: y }));
+          }}
+        >
+          <View style={isTablet ? styles.twoColRow : undefined}>
+            <FadeInView visible={isVisible("problem")} direction="up" style={isTablet && { flex: 1 }}>
+              <Text style={[styles.handHeading, { color: COLORS.coral, fontSize: scaleFont(24) }]}>
+                “Where did I even save that chapter 2 handout?”
+              </Text>
+              <Text style={styles.problemPara}>
+                Notes are scattered across notebooks, phone photos and random folders — and the
+                night before a quiz is the worst time to go looking.
+              </Text>
+            </FadeInView>
 
-          <Text style={[styles.handHeading, styles.problemSecond, { color: COLORS.mint }]}>
-            Everything, sorted, ready.
-          </Text>
-          <Text style={styles.problemPara}>
-            Upload once under the right subject and chapter. When a quiz or exam comes up, tell
-            StowRack Study which chapters — it gathers the notes, slides and important questions
-            for you.
-          </Text>
+            <FadeInView
+              visible={isVisible("problem")}
+              direction="up"
+              delay={120}
+              style={isTablet ? { flex: 1 } : styles.problemSecond}
+            >
+              <Text style={[styles.handHeading, { color: COLORS.mint, fontSize: scaleFont(24) }]}>
+                Everything, sorted, ready.
+              </Text>
+              <Text style={styles.problemPara}>
+                Upload once under the right subject and chapter. When a quiz or exam comes up, tell
+                StowRack Study which chapters — it gathers the notes, slides and important
+                questions for you.
+              </Text>
+            </FadeInView>
+          </View>
         </View>
 
-        {/* ---------- Feature.jsx (grid -> vertical stack) ---------- */}
+        {/* ---------- Feature.jsx ---------- */}
         <View
-          style={styles.section}
+          style={[styles.section, containerStyle]}
           onLayout={(e) => {
             const y = e.nativeEvent.layout.y;
             setSectionY((prev) => ({ ...prev, features: y }));
           }}
         >
-          <Text style={styles.sectionTitle}>Built around how you actually study</Text>
-          <Text style={styles.sectionSub}>
-            Four pieces that work together — from the first day of class to the night before the
-            exam.
-          </Text>
+          <FadeInView visible={isVisible("features")} direction="up">
+            <Text style={[styles.sectionTitle, { fontSize: scaleFont(24) }]}>
+              Built around how you actually study
+            </Text>
+            <Text style={styles.sectionSub}>
+              Four pieces that work together — from the first day of class to the night before the
+              exam.
+            </Text>
+          </FadeInView>
 
-          <View style={styles.cardStack}>
-            {FEATURES.map((item) => {
+          <View style={[styles.cardStack, isTablet && styles.cardGridTablet]}>
+            {FEATURES.map((item, idx) => {
               const Icon = item.icon;
               return (
-                <View key={item.heading} style={styles.card}>
-                  <View style={[styles.featureIconBox, { backgroundColor: item.bgColor }]}>
-                    <Icon size={20} color={item.iconColor} />
+                <FadeInView
+                  key={item.heading}
+                  visible={isVisible("features")}
+                  direction="up"
+                  delay={idx * 90}
+                  style={isTablet ? styles.gridHalf : undefined}
+                >
+                  <View style={styles.card}>
+                    <View style={[styles.featureIconBox, { backgroundColor: item.bgColor }]}>
+                      <Icon size={20} color={item.iconColor} />
+                    </View>
+                    <Text style={styles.cardHeading}>{item.heading}</Text>
+                    <Text style={styles.cardPara}>{item.para}</Text>
                   </View>
-                  <Text style={styles.cardHeading}>{item.heading}</Text>
-                  <Text style={styles.cardPara}>{item.para}</Text>
-                </View>
+                </FadeInView>
               );
             })}
           </View>
@@ -313,58 +371,86 @@ export default function LandingScreen({ navigation }) {
 
         {/* ---------- Work.jsx (id="how") ---------- */}
         <View
-          style={[styles.section, styles.howSection]}
+          style={[styles.section, styles.howSection, containerStyle]}
           onLayout={(e) => {
             const y = e.nativeEvent.layout.y;
             setSectionY((prev) => ({ ...prev, how: y }));
           }}
         >
-          <Text style={styles.sectionTitle}>Three steps, then you're covered</Text>
+          <FadeInView visible={isVisible("how")} direction="up">
+            <Text style={[styles.sectionTitle, { fontSize: scaleFont(24) }]}>
+              Three steps, then you're covered
+            </Text>
+          </FadeInView>
 
-          <View style={styles.cardStack}>
-            {STEPS.map((step) => (
-              <View key={step.no} style={styles.card}>
-                <View style={styles.stepCircle}>
-                  <Text style={styles.stepNo}>{step.no}</Text>
+          <View style={[styles.cardStack, isTablet && styles.cardGridTablet]}>
+            {STEPS.map((step, idx) => (
+              <FadeInView
+                key={step.no}
+                visible={isVisible("how")}
+                direction="up"
+                delay={idx * 100}
+                style={isTablet ? styles.gridThird : undefined}
+              >
+                <View style={styles.card}>
+                  <View style={styles.stepCircle}>
+                    <Text style={styles.stepNo}>{step.no}</Text>
+                  </View>
+                  <Text style={styles.cardHeading}>{step.title}</Text>
+                  <Text style={styles.cardPara}>{step.des}</Text>
                 </View>
-                <Text style={styles.cardHeading}>{step.title}</Text>
-                <Text style={styles.cardPara}>{step.des}</Text>
-              </View>
+              </FadeInView>
             ))}
           </View>
         </View>
 
         {/* ---------- Cta.jsx ---------- */}
-        <View style={styles.ctaShadow}>
-          <View style={styles.cta}>
-            <View style={styles.ctaGlowCoral} pointerEvents="none" />
-            <View style={styles.ctaGlowWhite} pointerEvents="none" />
-            <View style={styles.ctaContent}>
-              <View>
-                <Text style={styles.ctaTitle}>Stop hunting for your notes.</Text>
-                <Text style={styles.ctaPara}>
-                  Set up your first subject in under a minute — no credit card, no clutter.
-                </Text>
+        <View
+          style={containerStyle}
+          onLayout={(e) => {
+            const y = e.nativeEvent.layout.y;
+            setSectionY((prev) => ({ ...prev, cta: y }));
+          }}
+        >
+          <FadeInView visible={isVisible("cta")} direction="up">
+            <View style={styles.ctaShadow}>
+              <View style={styles.cta}>
+                <View style={styles.ctaGlowCoral} pointerEvents="none" />
+                <View style={styles.ctaGlowWhite} pointerEvents="none" />
+                <View style={[styles.ctaContent, isTablet && styles.ctaContentTablet]}>
+                  <View style={isTablet && { flex: 1 }}>
+                    <Text style={[styles.ctaTitle, { fontSize: scaleFont(24) }]}>
+                      Stop hunting for your notes.
+                    </Text>
+                    <Text style={styles.ctaPara}>
+                      Set up your first subject in under a minute — no credit card, no clutter.
+                    </Text>
+                  </View>
+                  <TouchableOpacity
+                    style={styles.ctaBtn}
+                    onPress={() => navigation.navigate("SignUp")}
+                    activeOpacity={0.85}
+                  >
+                    <Text style={styles.ctaBtnText}>Sign Up Free</Text>
+                    <ArrowRight size={16} color={COLORS.violet} />
+                  </TouchableOpacity>
+                </View>
               </View>
-              <TouchableOpacity style={styles.ctaBtn} onPress={() => goTo("SignUp")}>
-                <Text style={styles.ctaBtnText}>Sign Up Free</Text>
-                <ArrowRight size={16} color={COLORS.violet} />
-              </TouchableOpacity>
             </View>
-          </View>
+          </FadeInView>
         </View>
 
         {/* ---------- Footer.jsx ---------- */}
-        <View style={styles.footer}>
+        <View style={[styles.footer, containerStyle, isTablet && styles.footerTablet]}>
           <Text style={styles.footerText}>© 2026 StowRack Study. All rights reserved.</Text>
-          <View style={styles.footerLinks}>
+          <View style={[styles.footerLinks, isTablet && { paddingTop: 0 }]}>
             <TouchableOpacity onPress={() => scrollToSection("features")}>
               <Text style={styles.footerText}>Features</Text>
             </TouchableOpacity>
             <TouchableOpacity onPress={() => scrollToSection("how")}>
               <Text style={styles.footerText}>How its Works</Text>
             </TouchableOpacity>
-            <TouchableOpacity onPress={() => goTo("Login")}>
+            <TouchableOpacity onPress={() => navigation.navigate("Login")}>
               <Text style={styles.footerText}>Log in</Text>
             </TouchableOpacity>
           </View>
@@ -375,84 +461,12 @@ export default function LandingScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
-  // bg-paper min-h-screen
   safe: { flex: 1, backgroundColor: COLORS.paper },
   scroll: { flex: 1 },
-  scrollContent: { paddingBottom: 8, overflow: "hidden" },
+  scrollContent: { paddingBottom: 16, overflow: "hidden" },
 
-  // ----- Navbar (sticky top-4, w-[90%], rounded-2xl, h-16, px-5) -----
-  headerWrap: {
-    width: "90%",
-    alignSelf: "center",
-    marginTop: 16,
-    zIndex: 40,
-  },
-  navBar: {
-    height: 64,
-    paddingHorizontal: 20,
-    borderRadius: RADIUS.md,
-    backgroundColor: COLORS.whiteNav,
-    borderWidth: 1,
-    borderColor: COLORS.line,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    ...SHADOWS.sm,
-  },
-  logoRow: { flexDirection: "row", alignItems: "center", gap: 10 },
-  logoBadge: {
-    width: 32,
-    height: 32,
-    borderRadius: RADIUS.sm,
-    backgroundColor: COLORS.violet,
-    alignItems: "center",
-    justifyContent: "center",
-    ...SHADOWS.xs,
-  },
-  logoText: { fontFamily: FONTS.display, fontSize: FONT_SIZE.xl, color: COLORS.ink },
-  menuBtn: { padding: 8, borderRadius: RADIUS.sm },
-  menuPanel: {
-    position: "absolute",
-    top: 72, // h-16 + mt-2
-    left: 0,
-    right: 0,
-    padding: 20,
-    borderRadius: RADIUS.md,
-    backgroundColor: COLORS.paperRaised,
-    borderWidth: 1,
-    borderColor: COLORS.line,
-    gap: 12,
-    ...SHADOWS.xl,
-  },
-  menuLink: {
-    fontFamily: FONTS.sansSemi,
-    fontSize: FONT_SIZE.sm,
-    color: COLORS.inkSoft,
-    paddingVertical: 4,
-  },
-  menuDivider: { height: 1, backgroundColor: COLORS.line, marginVertical: 4 },
-  menuBtnRow: { flexDirection: "row", gap: 12 },
-  menuOutlineBtn: {
-    flex: 1,
-    paddingVertical: 10,
-    borderRadius: RADIUS.full,
-    borderWidth: 1,
-    borderColor: COLORS.line,
-    alignItems: "center",
-  },
-  menuOutlineText: { fontFamily: FONTS.sansSemi, fontSize: FONT_SIZE.sm, color: COLORS.ink },
-  menuFilledBtn: {
-    flex: 1,
-    paddingVertical: 10,
-    borderRadius: RADIUS.full,
-    backgroundColor: COLORS.violet,
-    alignItems: "center",
-  },
-  menuFilledText: { fontFamily: FONTS.sansSemi, fontSize: FONT_SIZE.sm, color: COLORS.paperRaised },
-
-  // ----- Hero (w-[90%] pt-12) -----
-  hero: { width: "90%", alignSelf: "center", paddingTop: 48 },
-  // Web uses blur-3xl; RN core has no blur, so the same translucent colors are used as soft circles
+  // Hero
+  hero: { paddingTop: 36 },
   heroGlowViolet: {
     position: "absolute",
     top: -40,
@@ -476,7 +490,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
-    paddingVertical: 4,
+    paddingVertical: 5,
     paddingHorizontal: 12,
     borderRadius: RADIUS.full,
     backgroundColor: COLORS.violetTint,
@@ -487,20 +501,18 @@ const styles = StyleSheet.create({
   heroTitle: {
     paddingTop: 16,
     fontFamily: FONTS.display,
-    fontSize: FONT_SIZE["4xl"],
-    lineHeight: 42, // leading-[1.16]
     color: COLORS.ink,
   },
   heroTitleEm: { fontFamily: FONTS.displayItalic, color: COLORS.coral },
   heroPara: {
-    paddingTop: 16,
+    paddingTop: 14,
     fontFamily: FONTS.sans,
     fontSize: FONT_SIZE.sm,
-    lineHeight: 23, // leading-relaxed
+    lineHeight: 23,
     color: COLORS.inkSoft,
   },
   heroBtnRow: {
-    paddingTop: 24,
+    paddingTop: 22,
     flexDirection: "row",
     flexWrap: "wrap",
     alignItems: "center",
@@ -512,14 +524,14 @@ const styles = StyleSheet.create({
     gap: 8,
     backgroundColor: COLORS.violet,
     paddingHorizontal: 20,
-    paddingVertical: 12,
+    paddingVertical: 13,
     borderRadius: RADIUS.full,
     ...SHADOWS.sm,
   },
   primaryBtnText: { fontFamily: FONTS.sansSemi, fontSize: FONT_SIZE.sm, color: COLORS.paperRaised },
   secondaryBtn: {
     paddingHorizontal: 20,
-    paddingVertical: 12,
+    paddingVertical: 13,
     borderRadius: RADIUS.full,
     borderWidth: 1,
     borderColor: COLORS.line,
@@ -527,19 +539,19 @@ const styles = StyleSheet.create({
   },
   secondaryBtnText: { fontFamily: FONTS.sansSemi, fontSize: FONT_SIZE.sm, color: COLORS.ink },
   heroChecks: {
-    paddingTop: 24,
+    paddingTop: 22,
     flexDirection: "row",
     flexWrap: "wrap",
     alignItems: "center",
-    columnGap: 20,
+    columnGap: 18,
     rowGap: 8,
   },
   heroCheckItem: { flexDirection: "row", alignItems: "center", gap: 6 },
   heroCheckText: { fontFamily: FONTS.sansSemi, fontSize: FONT_SIZE.xs, color: COLORS.inkSoft },
 
-  // Hero white box (mt-10 rounded-2xl border shadow-xl)
+  // Hero white box
   whiteBox: {
-    marginTop: 40,
+    marginTop: 36,
     backgroundColor: COLORS.paperRaised,
     borderRadius: RADIUS.md,
     borderWidth: 1,
@@ -556,7 +568,7 @@ const styles = StyleSheet.create({
   whiteBoxLabel: { fontFamily: FONTS.sansMedium, fontSize: FONT_SIZE.xs, color: COLORS.inkSoft },
   whiteBoxTagWrap: { alignItems: "flex-end" },
   coralTag: {
-    top: -20, // relative -top-5
+    top: -20,
     transform: [{ rotate: "3deg" }],
     backgroundColor: COLORS.coral,
     borderRadius: RADIUS.full,
@@ -587,16 +599,11 @@ const styles = StyleSheet.create({
   },
   handNote: {
     fontFamily: FONTS.hand,
-    fontSize: FONT_SIZE.lg,
-    lineHeight: 25, // leading-snug
+    lineHeight: 26,
     color: COLORS.violet,
     transform: [{ rotate: "-1deg" }],
   },
-  flowArrow: {
-    fontSize: FONT_SIZE.xl,
-    color: COLORS.violet,
-    transform: [{ rotate: "90deg" }],
-  },
+  flowArrow: { fontSize: FONT_SIZE.xl, color: COLORS.violet },
   darkNote: {
     width: "100%",
     minHeight: NOTE_MIN_HEIGHT,
@@ -609,50 +616,49 @@ const styles = StyleSheet.create({
   darkNoteText: {
     fontFamily: FONTS.sans,
     fontSize: FONT_SIZE.xs,
-    lineHeight: 20, // leading-relaxed
+    lineHeight: 20,
     color: COLORS.paper,
   },
   cursor: { width: 6, height: 13, backgroundColor: COLORS.coral },
 
-  // <hr className="mt-4 mx-10 border-gray-300" />
-  hr: { height: 1, backgroundColor: COLORS.divider, marginTop: 16, marginHorizontal: 40 },
+  hr: { height: 1, backgroundColor: COLORS.divider, marginTop: 24 },
 
-  // ----- Shared section container (w-[90%] pt-10) -----
-  section: { width: "90%", alignSelf: "center", paddingTop: 40 },
-  howSection: { paddingTop: 48 },
-
-  // ProblemStatement
-  handHeading: { fontFamily: FONTS.hand, fontSize: FONT_SIZE["2xl"], lineHeight: 32 },
+  // Sections
+  section: { paddingTop: 38 },
+  howSection: { paddingTop: 46 },
+  twoColRow: { flexDirection: "row", gap: 32 },
+  handHeading: { fontFamily: FONTS.hand, lineHeight: 32 },
   problemPara: {
-    paddingTop: 16,
+    paddingTop: 12,
     fontFamily: FONTS.sans,
     fontSize: FONT_SIZE.base,
-    lineHeight: 26,
+    lineHeight: 25,
     color: COLORS.inkSoft,
   },
-  problemSecond: { marginTop: 24 },
-
-  // Feature + Work headings
+  problemSecond: { marginTop: 26 },
   sectionTitle: {
     fontFamily: FONTS.sansSemi,
-    fontSize: FONT_SIZE["2xl"],
     lineHeight: 32,
     color: COLORS.ink,
   },
   sectionSub: {
-    marginTop: 4,
+    marginTop: 6,
     fontFamily: FONTS.sans,
-    fontSize: FONT_SIZE.base,
-    lineHeight: 24,
+    fontSize: FONT_SIZE.sm,
+    lineHeight: 22,
     color: COLORS.inkSoft,
   },
-  cardStack: { marginTop: 32, gap: 16 },
+  cardStack: { marginTop: 24, gap: 14 },
+  cardGridTablet: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between" },
+  gridHalf: { width: "48.5%" },
+  gridThird: { width: "31.5%" },
   card: {
     backgroundColor: COLORS.paperRaised,
     borderWidth: 1,
     borderColor: COLORS.line,
     borderRadius: RADIUS.md,
     padding: 20,
+    ...SHADOWS.xs,
   },
   featureIconBox: {
     width: 40,
@@ -660,20 +666,20 @@ const styles = StyleSheet.create({
     borderRadius: RADIUS.sm,
     alignItems: "center",
     justifyContent: "center",
-    marginBottom: 16,
+    marginBottom: 14,
   },
   cardHeading: {
-    paddingTop: 4,
+    paddingTop: 2,
     fontFamily: FONTS.display,
     fontSize: 18,
     color: COLORS.ink,
   },
   cardPara: {
-    paddingTop: 12,
-    paddingBottom: 4,
+    paddingTop: 10,
+    paddingBottom: 2,
     fontFamily: FONTS.sans,
     fontSize: FONT_SIZE.sm,
-    lineHeight: 23,
+    lineHeight: 22,
     color: COLORS.inkSoft,
   },
   stepCircle: {
@@ -683,16 +689,14 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.violet,
     alignItems: "center",
     justifyContent: "center",
-    marginBottom: 16,
+    marginBottom: 14,
     ...SHADOWS.sm,
   },
   stepNo: { fontFamily: FONTS.sansSemi, fontSize: FONT_SIZE.sm, color: COLORS.paperRaised },
 
-  // ----- Cta (rounded-3xl bg-violet mt-14 shadow-lg) -----
+  // CTA
   ctaShadow: {
-    width: "90%",
-    alignSelf: "center",
-    marginTop: 56,
+    marginTop: 48,
     borderRadius: RADIUS.lg,
     backgroundColor: COLORS.violet,
     ...SHADOWS.lg,
@@ -717,10 +721,10 @@ const styles = StyleSheet.create({
     borderRadius: 88,
     backgroundColor: COLORS.white10,
   },
-  ctaContent: { padding: 32, gap: 24 },
+  ctaContent: { padding: 28, gap: 22 },
+  ctaContentTablet: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", padding: 36 },
   ctaTitle: {
     fontFamily: FONTS.sansSemi,
-    fontSize: FONT_SIZE["2xl"],
     lineHeight: 32,
     color: COLORS.paperRaised,
   },
@@ -728,7 +732,7 @@ const styles = StyleSheet.create({
     marginTop: 8,
     fontFamily: FONTS.sans,
     fontSize: FONT_SIZE.sm,
-    lineHeight: 20,
+    lineHeight: 21,
     color: COLORS.white80,
   },
   ctaBtn: {
@@ -744,8 +748,9 @@ const styles = StyleSheet.create({
   },
   ctaBtnText: { fontFamily: FONTS.sansSemi, fontSize: FONT_SIZE.sm, color: COLORS.violet },
 
-  // ----- Footer (pt-10 pb-10) -----
-  footer: { width: "90%", alignSelf: "center", paddingTop: 40, paddingBottom: 40 },
+  // Footer
+  footer: { paddingTop: 36, paddingBottom: 36 },
+  footerTablet: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   footerText: { fontFamily: FONTS.sans, fontSize: FONT_SIZE.sm, color: COLORS.inkSoft },
   footerLinks: { flexDirection: "row", gap: 16, paddingTop: 12 },
 });

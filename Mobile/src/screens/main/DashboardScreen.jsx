@@ -28,11 +28,14 @@ import {
 import api from "../../api/axios";
 import { useAuth } from "../../context/AuthContext";
 import TopBar from "../../components/TopBar";
-import { COLORS, FONTS, RADIUS, SPACING } from "../../constants/theme";
+import FadeInView from "../../components/FadeInView";
+import { useResponsive } from "../../utils/responsive";
+import { COLORS, FONTS, RADIUS, SHADOWS, SPACING } from "../../constants/theme";
 
 // 1-to-1 match of Frontend Student.jsx + Welcome.jsx + StatsCard.jsx + MainBento.jsx
 export default function DashboardScreen({ navigation }) {
   const { user } = useAuth();
+  const { horizontalPadding, maxContentWidth, isTablet, isSmallPhone } = useResponsive();
   const isTeacher = user?.role === "teacher";
   const roleLabel = user?.role ? user.role.charAt(0).toUpperCase() + user.role.slice(1) : "Student";
 
@@ -155,7 +158,15 @@ export default function DashboardScreen({ navigation }) {
     <SafeAreaView style={styles.safe} edges={["top"]}>
       <TopBar />
       <ScrollView
-        contentContainerStyle={styles.container}
+        contentContainerStyle={[
+          styles.container,
+          {
+            paddingHorizontal: horizontalPadding,
+            maxWidth: maxContentWidth,
+            width: "100%",
+            alignSelf: "center",
+          },
+        ]}
         keyboardShouldPersistTaps="handled"
         refreshControl={
           <RefreshControl
@@ -253,23 +264,31 @@ export default function DashboardScreen({ navigation }) {
           </Text>
         </View>
 
-        {/* Exact StatsCard.jsx 2x2 Grid (number+label left, colored icon right) */}
-        <View style={styles.statsGrid}>
-          {statCards.map((card) => {
-            const Icon = card.icon;
-            return (
-              <View key={card.label} style={styles.statCard}>
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.statNum}>{loading ? "—" : card.value}</Text>
-                  <Text style={styles.statLabel} numberOfLines={1}>{card.label}</Text>
+        {/* Exact StatsCard.jsx Responsive Grid (1 col tiny phone, 2x2 phone, 4 col tablet) */}
+        <FadeInView delay={60}>
+          <View style={styles.statsGrid}>
+            {statCards.map((card) => {
+              const Icon = card.icon;
+              return (
+                <View
+                  key={card.label}
+                  style={[
+                    styles.statCard,
+                    { width: isTablet ? "23.5%" : isSmallPhone ? "100%" : "48%" },
+                  ]}
+                >
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.statNum}>{loading ? "—" : card.value}</Text>
+                    <Text style={styles.statLabel} numberOfLines={1}>{card.label}</Text>
+                  </View>
+                  <View style={[styles.statIconBox, { backgroundColor: card.bg }]}>
+                    <Icon size={19} color={card.color} />
+                  </View>
                 </View>
-                <View style={[styles.statIconBox, { backgroundColor: card.bg }]}>
-                  <Icon size={19} color={card.color} />
-                </View>
-              </View>
-            );
-          })}
-        </View>
+              );
+            })}
+          </View>
+        </FadeInView>
 
         {/* Exact MainBento.jsx — Your Subjects */}
         <View style={styles.sectionHeader}>
@@ -451,7 +470,6 @@ const styles = StyleSheet.create({
     marginBottom: 20,
   },
   statCard: {
-    width: "48%",
     backgroundColor: COLORS.paperRaised,
     borderRadius: RADIUS.md,
     padding: 14,
@@ -461,6 +479,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
     gap: 8,
+    ...SHADOWS.xs,
   },
   statNum: { fontFamily: FONTS.display, fontSize: 22, color: COLORS.ink },
   statLabel: { fontFamily: FONTS.sans, fontSize: 12, color: COLORS.inkSoft, marginTop: 2 },
