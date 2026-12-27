@@ -8,6 +8,7 @@ import { BookOpen, CalendarCheck, Home, Sparkles, User, Users } from "lucide-rea
 import { useAuth } from "../context/AuthContext";
 import { COLORS, FONTS } from "../constants/theme";
 
+import LandingScreen from "../screens/auth/LandingScreen";
 import LoginScreen from "../screens/auth/LoginScreen";
 import SignUpScreen from "../screens/auth/SignUpScreen";
 import ForgotPasswordScreen from "../screens/auth/ForgotPasswordScreen";
@@ -103,7 +104,8 @@ export default function AppNavigator() {
       {user ? (
         <MainTabs />
       ) : (
-        <AuthStack.Navigator screenOptions={{ headerShown: false }}>
+        <AuthStack.Navigator initialRouteName="Landing" screenOptions={{ headerShown: false }}>
+          <AuthStack.Screen name="Landing" component={LandingScreen} />
           <AuthStack.Screen name="Login" component={LoginScreen} />
           <AuthStack.Screen name="SignUp" component={SignUpScreen} />
           <AuthStack.Screen name="ForgotPassword" component={ForgotPasswordScreen} />

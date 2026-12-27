@@ -5,8 +5,10 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { useFonts } from "expo-font";
 import {
   Fraunces_600SemiBold,
+  Fraunces_600SemiBold_Italic,
   Fraunces_700Bold,
 } from "@expo-google-fonts/fraunces";
+import { Kalam_400Regular } from "@expo-google-fonts/kalam";
 import {
   Manrope_400Regular,
   Manrope_500Medium,
@@ -21,7 +23,9 @@ import { COLORS } from "./src/constants/theme";
 export default function App() {
   const [fontsLoaded] = useFonts({
     Fraunces_600SemiBold,
+    Fraunces_600SemiBold_Italic,
     Fraunces_700Bold,
+    Kalam_400Regular,
     Manrope_400Regular,
     Manrope_500Medium,
     Manrope_600SemiBold,
