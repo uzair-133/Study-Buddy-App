@@ -5,12 +5,13 @@ import * as WebBrowser from "expo-web-browser";
 import { LogOut, ShieldCheck, Trash2, User } from "lucide-react-native";
 import api from "../../api/axios";
 import { useAuth } from "../../context/AuthContext";
+import TopBar from "../../components/TopBar";
 import { COLORS, FONTS, RADIUS, SPACING } from "../../constants/theme";
 
 const PRIVACY_URL =
   process.env.EXPO_PUBLIC_PRIVACY_URL || "https://stowrack-study.netlify.app/privacy-policy";
 
-export default function ProfileScreen() {
+export default function ProfileScreen({ navigation }) {
   const { user, logout } = useAuth();
   const [deleting, setDeleting] = useState(false);
 
@@ -52,6 +53,7 @@ export default function ProfileScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={["top"]}>
+      <TopBar navigation={navigation} activeRoute="Profile" />
       <View style={styles.container}>
         <Text style={styles.title}>Profile & Settings</Text>
 

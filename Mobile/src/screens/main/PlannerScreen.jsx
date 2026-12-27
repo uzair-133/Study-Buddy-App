@@ -10,9 +10,10 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { CheckCircle2, Circle } from "lucide-react-native";
 import api from "../../api/axios";
+import TopBar from "../../components/TopBar";
 import { COLORS, FONTS, RADIUS, SPACING } from "../../constants/theme";
 
-export default function PlannerScreen() {
+export default function PlannerScreen({ navigation }) {
   const [tasks, setTasks] = useState([]);
   const [loading, setLoading] = useState(true);
 
@@ -44,6 +45,7 @@ export default function PlannerScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={["top"]}>
+      <TopBar navigation={navigation} activeRoute="Planner" />
       <View style={styles.header}>
         <Text style={styles.title}>Study Planner</Text>
       </View>

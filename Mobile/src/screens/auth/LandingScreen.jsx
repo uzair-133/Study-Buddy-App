@@ -91,6 +91,8 @@ export default function LandingScreen({ navigation, route }) {
     cta: 2000,
   });
   const [scrollBottom, setScrollBottom] = useState(height);
+  const currentScrollY = useRef(0);
+  const scrollAnim = useRef(new Animated.Value(0)).current;
 
   // Hero animations: sbFadeType (4.5s) + sbBlink (0.9s steps) from index.css
   const typeOpacity = useRef(new Animated.Value(0)).current;
@@ -128,15 +130,36 @@ export default function LandingScreen({ navigation, route }) {
     };
   }, [typeOpacity, cursorOpacity]);
 
+  // Smooth 650ms cubic-eased scroll (replaces snappy native scrollTo)
+  const smoothScrollTo = useCallback(
+    (targetY) => {
+      const clampedTarget = Math.max(targetY, 0);
+      scrollAnim.stopAnimation();
+      scrollAnim.setValue(currentScrollY.current);
+      const listenerId = scrollAnim.addListener(({ value }) => {
+        scrollRef.current?.scrollTo({ y: value, animated: false });
+      });
+      Animated.timing(scrollAnim, {
+        toValue: clampedTarget,
+        duration: 650,
+        easing: Easing.inOut(Easing.cubic),
+        useNativeDriver: false,
+      }).start(() => {
+        scrollAnim.removeListener(listenerId);
+      });
+    },
+    [scrollAnim]
+  );
+
   // Smooth ScrollToHash equivalent (in-screen & cross-screen via route.params.scrollTo)
   const scrollToSection = useCallback(
     (key) => {
       const targetY = sectionY[key];
       if (typeof targetY === "number") {
-        scrollRef.current?.scrollTo({ y: Math.max(targetY - 16, 0), animated: true });
+        smoothScrollTo(targetY - 16);
       }
     },
-    [sectionY]
+    [sectionY, smoothScrollTo]
   );
 
   useEffect(() => {
@@ -151,6 +174,7 @@ export default function LandingScreen({ navigation, route }) {
 
   const handleScroll = (e) => {
     const { contentOffset, layoutMeasurement } = e.nativeEvent;
+    currentScrollY.current = contentOffset.y;
     const nextBottom = contentOffset.y + layoutMeasurement.height;
     if (nextBottom > scrollBottom) {
       setScrollBottom(nextBottom);
@@ -172,7 +196,7 @@ export default function LandingScreen({ navigation, route }) {
       <MobileNavbar
         navigation={navigation}
         onScrollToSection={scrollToSection}
-        onLogoPress={() => scrollRef.current?.scrollTo({ y: 0, animated: true })}
+        onLogoPress={() => smoothScrollTo(0)}
       />
 
       <ScrollView
@@ -180,6 +204,7 @@ export default function LandingScreen({ navigation, route }) {
         style={styles.scroll}
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
+        decelerationRate={0.985}
         onScroll={handleScroll}
         scrollEventThrottle={16}
       >

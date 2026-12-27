@@ -12,6 +12,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { BookOpen, Plus, Trash2 } from "lucide-react-native";
 import api from "../../api/axios";
+import TopBar from "../../components/TopBar";
 import { COLORS, FONTS, RADIUS, SPACING } from "../../constants/theme";
 
 export default function SubjectsScreen({ navigation }) {
@@ -69,6 +70,7 @@ export default function SubjectsScreen({ navigation }) {
 
   return (
     <SafeAreaView style={styles.safe} edges={["top"]}>
+      <TopBar navigation={navigation} activeRoute="Subjects" />
       <View style={styles.header}>
         <Text style={styles.title}>My Subjects</Text>
       </View>

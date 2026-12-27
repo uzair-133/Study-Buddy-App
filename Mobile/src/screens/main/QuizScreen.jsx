@@ -12,9 +12,10 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Award, CheckCircle2, RotateCcw, Sparkles } from "lucide-react-native";
 import api from "../../api/axios";
+import TopBar from "../../components/TopBar";
 import { COLORS, FONTS, RADIUS, SPACING } from "../../constants/theme";
 
-export default function QuizScreen() {
+export default function QuizScreen({ navigation, route }) {
   const [topic, setTopic] = useState("");
   const [difficulty, setDifficulty] = useState("medium");
   const [count, setCount] = useState(5);
@@ -37,6 +38,16 @@ export default function QuizScreen() {
   useEffect(() => {
     loadHistory();
   }, [loadHistory]);
+
+  useEffect(() => {
+    const incoming = route?.params?.generatedQuiz;
+    if (incoming?.questions?.length) {
+      setActiveQuiz(incoming);
+      setTopic(route?.params?.topic || incoming.topic || "");
+      setAnswers({});
+      setSubmitted(false);
+    }
+  }, [route?.params?.generatedQuiz, route?.params?.topic]);
 
   const handleGenerate = async () => {
     if (!topic.trim()) {
@@ -92,6 +103,7 @@ export default function QuizScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={["top"]}>
+      <TopBar navigation={navigation} activeRoute="AI Quiz" />
       <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
         <Text style={styles.title}>AI Quiz Generator</Text>
         <Text style={styles.sub}>Generate instant practice MCQs powered by Gemini AI.</Text>

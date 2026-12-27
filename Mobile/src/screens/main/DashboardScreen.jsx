@@ -29,13 +29,16 @@ import api from "../../api/axios";
 import { useAuth } from "../../context/AuthContext";
 import TopBar from "../../components/TopBar";
 import FadeInView from "../../components/FadeInView";
+import QuizGeneratorCard from "../../components/QuizGeneratorCard";
+import QuizPerformanceCard from "../../components/QuizPerformanceCard";
 import { useResponsive } from "../../utils/responsive";
 import { COLORS, FONTS, RADIUS, SHADOWS, SPACING } from "../../constants/theme";
 
 // 1-to-1 match of Frontend Student.jsx + Welcome.jsx + StatsCard.jsx + MainBento.jsx
 export default function DashboardScreen({ navigation }) {
   const { user } = useAuth();
-  const { horizontalPadding, maxContentWidth, isTablet, isSmallPhone } = useResponsive();
+  const { horizontalPadding, maxContentWidth, isTablet, width } = useResponsive();
+  const [refreshTick, setRefreshTick] = useState(0);
   const isTeacher = user?.role === "teacher";
   const roleLabel = user?.role ? user.role.charAt(0).toUpperCase() + user.role.slice(1) : "Student";
 
@@ -156,7 +159,7 @@ export default function DashboardScreen({ navigation }) {
 
   return (
     <SafeAreaView style={styles.safe} edges={["top"]}>
-      <TopBar />
+      <TopBar navigation={navigation} activeRoute="Home" />
       <ScrollView
         contentContainerStyle={[
           styles.container,
@@ -173,6 +176,7 @@ export default function DashboardScreen({ navigation }) {
             refreshing={refreshing}
             onRefresh={() => {
               setRefreshing(true);
+              setRefreshTick((t) => t + 1);
               loadData();
             }}
             tintColor={COLORS.violet}
@@ -264,7 +268,7 @@ export default function DashboardScreen({ navigation }) {
           </Text>
         </View>
 
-        {/* Exact StatsCard.jsx Responsive Grid (1 col tiny phone, 2x2 phone, 4 col tablet) */}
+        {/* Exact StatsCard.jsx Responsive Grid (1 col <480px matching web screenshot, 2x2 >=480px, 4 col tablet) */}
         <FadeInView delay={60}>
           <View style={styles.statsGrid}>
             {statCards.map((card) => {
@@ -274,7 +278,7 @@ export default function DashboardScreen({ navigation }) {
                   key={card.label}
                   style={[
                     styles.statCard,
-                    { width: isTablet ? "23.5%" : isSmallPhone ? "100%" : "48%" },
+                    { width: isTablet ? "23.5%" : width >= 480 ? "48%" : "100%" },
                   ]}
                 >
                   <View style={{ flex: 1 }}>
@@ -346,6 +350,9 @@ export default function DashboardScreen({ navigation }) {
             })}
           </View>
         )}
+
+        {/* Exact MainBento.jsx — AI Quiz Generator Card (Screenshot 1) */}
+        <QuizGeneratorCard navigation={navigation} />
 
         {/* Exact YourStudyPlanner.jsx Bento Card */}
         <View style={styles.plannerCard}>
@@ -420,6 +427,9 @@ export default function DashboardScreen({ navigation }) {
             <ArrowRight size={14} color={COLORS.violet} />
           </View>
         </TouchableOpacity>
+
+        {/* Exact QuizPerformanceCard.jsx (Screenshot 2) */}
+        {!isTeacher ? <QuizPerformanceCard refreshTrigger={refreshTick} /> : null}
       </ScrollView>
     </SafeAreaView>
   );

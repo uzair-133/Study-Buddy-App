@@ -4,9 +4,10 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Users } from "lucide-react-native";
 import api from "../../api/axios";
 import { useAuth } from "../../context/AuthContext";
+import TopBar from "../../components/TopBar";
 import { COLORS, FONTS, RADIUS, SPACING } from "../../constants/theme";
 
-export default function ClassesScreen() {
+export default function ClassesScreen({ navigation }) {
   const { user } = useAuth();
   const isTeacher = user?.role === "teacher";
   const [classes, setClasses] = useState([]);
@@ -31,6 +32,7 @@ export default function ClassesScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={["top"]}>
+      <TopBar navigation={navigation} activeRoute="Classes" />
       <View style={styles.header}>
         <Text style={styles.title}>{isTeacher ? "My Classes" : "Joined Classes"}</Text>
       </View>

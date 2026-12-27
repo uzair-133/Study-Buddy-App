@@ -1,0 +1,362 @@
+import React, { useEffect, useState } from "react";
+import {
+  ActivityIndicator,
+  Alert,
+  Modal,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from "react-native";
+import { ArrowRight, ChevronDown, Sparkles, X } from "lucide-react-native";
+import api from "../api/axios";
+import { COLORS, FONTS, RADIUS, SHADOWS } from "../constants/theme";
+
+const DIFFICULTIES = [
+  { label: "Easy", value: "easy" },
+  { label: "Medium", value: "medium" },
+  { label: "Hard", value: "difficult" },
+];
+
+const MODES = [
+  { label: "MCQ Quiz", value: "mcq" },
+  { label: "Questions Only", value: "question" },
+  { label: "Flashcards", value: "flashcards" },
+];
+
+const QUESTION_COUNTS = [
+  { label: "5 Qs", value: 5 },
+  { label: "10 Qs", value: 10 },
+  { label: "15 Qs", value: 15 },
+];
+
+// 1-to-1 match of Frontend/src/Components/dashboard/student/YourQuiz.jsx
+export default function QuizGeneratorCard({ navigation }) {
+  const [subjects, setSubjects] = useState([]);
+  const [chapters, setChapters] = useState([]);
+  const [selectedSubject, setSelectedSubject] = useState(null);
+  const [selectedChapter, setSelectedChapter] = useState(null);
+  const [difficulty, setDifficulty] = useState(DIFFICULTIES[1]); // Medium
+  const [mode, setMode] = useState(null);
+  const [questionCount, setQuestionCount] = useState(QUESTION_COUNTS[1]); // 10 Qs
+  const [loadingChapters, setLoadingChapters] = useState(false);
+  const [generating, setGenerating] = useState(false);
+
+  // Clean bottom picker modal
+  const [picker, setPicker] = useState(null); // { title, options, onSelect }
+
+  useEffect(() => {
+    api
+      .get("/api/subject/getSubject")
+      .then((res) => {
+        const list = res.data?.subject || res.data?.subjects || [];
+        setSubjects(Array.isArray(list) ? list : []);
+      })
+      .catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    if (!selectedSubject?._id) {
+      setChapters([]);
+      setSelectedChapter(null);
+      return;
+    }
+    setLoadingChapters(true);
+    setSelectedChapter(null);
+    api
+      .get(`/api/chapter/getchapter/${selectedSubject._id}`)
+      .then((res) => {
+        const list = res.data?.chapter || res.data?.chapters || [];
+        setChapters(Array.isArray(list) ? list : []);
+      })
+      .catch(() => setChapters([]))
+      .finally(() => setLoadingChapters(false));
+  }, [selectedSubject]);
+
+  const handleGenerate = async () => {
+    if (!selectedSubject) {
+      Alert.alert("Select Subject", "Please select a subject first.");
+      return;
+    }
+    const chosenMode = mode?.value || "mcq";
+    setGenerating(true);
+    try {
+      const endpoint = chosenMode === "flashcards" ? "/api/quiz/flashcards" : "/api/quiz/generate";
+      const res = await api.post(endpoint, {
+        subjectId: selectedSubject._id,
+        chapterId: selectedChapter?._id || undefined,
+        topic: selectedChapter?.title || selectedSubject.title,
+        difficulty: difficulty.value,
+        numQuestions: questionCount.value,
+        mode: chosenMode,
+      });
+      navigation.navigate("AI Quiz", {
+        generatedQuiz: res.data?.quiz || res.data,
+        topic: selectedChapter?.title || selectedSubject.title,
+      });
+    } catch (err) {
+      Alert.alert("AI Quiz Error", err.response?.data?.message || "Could not generate quiz.");
+    } finally {
+      setGenerating(false);
+    }
+  };
+
+  return (
+    <View style={styles.card}>
+      <View style={styles.headerRow}>
+        <Sparkles size={20} color={COLORS.violet} />
+        <Text style={styles.title}>AI Quiz Generator</Text>
+      </View>
+
+      <TouchableOpacity
+        style={styles.openLinkRow}
+        onPress={() => navigation.navigate("AI Quiz")}
+        activeOpacity={0.75}
+      >
+        <Text style={styles.openLink}>Open Generator</Text>
+        <ArrowRight size={15} color={COLORS.violet} />
+      </TouchableOpacity>
+
+      <Text style={styles.desc}>
+        Pick a subject and chapter — StowRack Study will generate an instant quiz to test your
+        knowledge.
+      </Text>
+
+      {/* Select Subject */}
+      <TouchableOpacity
+        style={styles.selectPill}
+        onPress={() =>
+          setPicker({
+            title: "Select Subject",
+            options: subjects.map((s) => ({ label: s.title, value: s })),
+            onSelect: (opt) => setSelectedSubject(opt.value),
+          })
+        }
+        activeOpacity={0.8}
+      >
+        <Text style={[styles.selectText, !selectedSubject && styles.placeholder]} numberOfLines={1}>
+          {selectedSubject ? selectedSubject.title : "Select Subject"}
+        </Text>
+        <ChevronDown size={17} color={COLORS.ink} />
+      </TouchableOpacity>
+
+      {/* Select Chapter */}
+      <TouchableOpacity
+        style={[styles.selectPill, !selectedSubject && styles.disabledPill]}
+        disabled={!selectedSubject}
+        onPress={() =>
+          setPicker({
+            title: "Select Chapter",
+            options: chapters.map((c) => ({ label: c.title, value: c })),
+            onSelect: (opt) => setSelectedChapter(opt.value),
+          })
+        }
+        activeOpacity={0.8}
+      >
+        <Text
+          style={[styles.selectText, !selectedChapter && styles.placeholder]}
+          numberOfLines={1}
+        >
+          {loadingChapters
+            ? "Loading chapters..."
+            : selectedChapter
+            ? selectedChapter.title
+            : "Select Chapter"}
+        </Text>
+        <ChevronDown size={17} color={selectedSubject ? COLORS.ink : COLORS.inkSoft} />
+      </TouchableOpacity>
+
+      {/* Difficulty */}
+      <TouchableOpacity
+        style={[styles.selectPill, { alignSelf: "flex-start", minWidth: 140 }]}
+        onPress={() =>
+          setPicker({
+            title: "Select Difficulty",
+            options: DIFFICULTIES,
+            onSelect: (opt) => setDifficulty(opt),
+          })
+        }
+        activeOpacity={0.8}
+      >
+        <Text style={styles.selectText}>{difficulty.label}</Text>
+        <ChevronDown size={17} color={COLORS.ink} />
+      </TouchableOpacity>
+
+      {/* Mode + Question Count Row */}
+      <View style={styles.inlineRow}>
+        <TouchableOpacity
+          style={[styles.selectPill, { flex: 1.2, marginBottom: 0 }]}
+          onPress={() =>
+            setPicker({
+              title: "Select Mode",
+              options: MODES,
+              onSelect: (opt) => setMode(opt),
+            })
+          }
+          activeOpacity={0.8}
+        >
+          <Text style={[styles.selectText, !mode && styles.placeholder]} numberOfLines={1}>
+            {mode ? mode.label : "Mode"}
+          </Text>
+          <ChevronDown size={17} color={COLORS.ink} />
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={[styles.selectPill, { flex: 0.9, marginBottom: 0 }]}
+          onPress={() =>
+            setPicker({
+              title: "Number of Questions",
+              options: QUESTION_COUNTS,
+              onSelect: (opt) => setQuestionCount(opt),
+            })
+          }
+          activeOpacity={0.8}
+        >
+          <Text style={styles.selectText}>{questionCount.label}</Text>
+          <ChevronDown size={17} color={COLORS.ink} />
+        </TouchableOpacity>
+      </View>
+
+      {/* Generate CTA */}
+      <TouchableOpacity
+        style={[styles.generateBtn, generating && { opacity: 0.7 }]}
+        onPress={handleGenerate}
+        disabled={generating}
+        activeOpacity={0.85}
+      >
+        {generating ? (
+          <ActivityIndicator color={COLORS.paperRaised} size="small" />
+        ) : (
+          <>
+            <Sparkles size={16} color={COLORS.paperRaised} />
+            <Text style={styles.generateText}>Generate Quiz Now</Text>
+          </>
+        )}
+      </TouchableOpacity>
+
+      {/* Clean Picker Modal */}
+      <Modal
+        visible={Boolean(picker)}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setPicker(null)}
+      >
+        <Pressable style={styles.modalBackdrop} onPress={() => setPicker(null)}>
+          <View style={styles.modalSheet}>
+            <View style={styles.modalHeader}>
+              <Text style={styles.modalTitle}>{picker?.title}</Text>
+              <TouchableOpacity onPress={() => setPicker(null)}>
+                <X size={20} color={COLORS.inkSoft} />
+              </TouchableOpacity>
+            </View>
+            <ScrollView style={{ maxHeight: 280 }}>
+              {picker?.options?.length === 0 ? (
+                <Text style={styles.modalEmpty}>No options available yet.</Text>
+              ) : (
+                picker?.options?.map((opt, idx) => (
+                  <TouchableOpacity
+                    key={idx}
+                    style={styles.modalOption}
+                    onPress={() => {
+                      picker.onSelect(opt);
+                      setPicker(null);
+                    }}
+                  >
+                    <Text style={styles.modalOptionText}>{opt.label}</Text>
+                  </TouchableOpacity>
+                ))
+              )}
+            </ScrollView>
+          </View>
+        </Pressable>
+      </Modal>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  card: {
+    backgroundColor: COLORS.paperRaised,
+    borderRadius: RADIUS.lg,
+    padding: 20,
+    borderWidth: 1,
+    borderColor: COLORS.line,
+    marginBottom: 18,
+    ...SHADOWS.xs,
+  },
+  headerRow: { flexDirection: "row", alignItems: "center", gap: 8 },
+  title: { fontFamily: FONTS.display, fontSize: 20, color: COLORS.ink },
+  openLinkRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    marginTop: 10,
+    marginBottom: 12,
+    alignSelf: "flex-start",
+  },
+  openLink: { fontFamily: FONTS.display, fontSize: 13, color: COLORS.violet },
+  desc: {
+    fontFamily: FONTS.sans,
+    fontSize: 13,
+    lineHeight: 20,
+    color: COLORS.inkSoft,
+    marginBottom: 16,
+  },
+  selectPill: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    backgroundColor: COLORS.paper,
+    borderWidth: 1,
+    borderColor: COLORS.line,
+    borderRadius: RADIUS.full,
+    paddingHorizontal: 16,
+    paddingVertical: 11,
+    marginBottom: 10,
+    gap: 8,
+  },
+  disabledPill: { opacity: 0.6 },
+  selectText: { flex: 1, fontFamily: FONTS.sansMedium, fontSize: 13, color: COLORS.ink },
+  placeholder: { color: COLORS.inkSoft },
+  inlineRow: { flexDirection: "row", gap: 10, marginBottom: 16 },
+  generateBtn: {
+    alignSelf: "flex-start",
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    backgroundColor: COLORS.violet,
+    paddingHorizontal: 22,
+    paddingVertical: 13,
+    borderRadius: RADIUS.full,
+    ...SHADOWS.sm,
+  },
+  generateText: { fontFamily: FONTS.sansSemi, fontSize: 14, color: COLORS.paperRaised },
+  modalBackdrop: {
+    flex: 1,
+    backgroundColor: "rgba(36, 27, 58, 0.4)",
+    justifyContent: "flex-end",
+  },
+  modalSheet: {
+    backgroundColor: COLORS.paperRaised,
+    borderTopLeftRadius: RADIUS.lg,
+    borderTopRightRadius: RADIUS.lg,
+    padding: 20,
+    paddingBottom: 28,
+  },
+  modalHeader: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginBottom: 12,
+  },
+  modalTitle: { fontFamily: FONTS.display, fontSize: 18, color: COLORS.ink },
+  modalEmpty: { fontFamily: FONTS.sans, fontSize: 13, color: COLORS.inkSoft, paddingVertical: 16, textAlign: "center" },
+  modalOption: {
+    paddingVertical: 13,
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.line,
+  },
+  modalOptionText: { fontFamily: FONTS.sansSemi, fontSize: 14, color: COLORS.ink },
+});
