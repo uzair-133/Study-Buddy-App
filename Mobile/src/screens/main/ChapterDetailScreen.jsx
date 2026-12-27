@@ -27,10 +27,10 @@ import api from "../../api/axios";
 import { COLORS, FONTS, RADIUS, SPACING } from "../../constants/theme";
 
 const CATEGORIES = [
-  { id: "lecture", title: "Lectures & Notes", icon: FileText, color: COLORS.violet, bg: COLORS.violetLight },
-  { id: "handwritten", title: "Handwritten Notes", icon: PenTool, color: COLORS.coral, bg: "#FFE8E2" },
-  { id: "slide", title: "Slides & Presentations", icon: Presentation, color: COLORS.mint, bg: "#DCF6EC" },
-  { id: "important_question", title: "Important Questions", icon: Star, color: COLORS.amber, bg: COLORS.amberLight },
+  { id: "lecture", title: "Lectures & Notes", icon: FileText, color: COLORS.violet, bg: COLORS.violetTint },
+  { id: "handwritten", title: "Handwritten Notes", icon: PenTool, color: COLORS.coral, bg: COLORS.coralTint },
+  { id: "slide", title: "Slides & Presentations", icon: Presentation, color: COLORS.mint, bg: COLORS.mintTint },
+  { id: "important_question", title: "Important Questions", icon: Star, color: COLORS.amber, bg: COLORS.amberTint },
 ];
 
 export default function ChapterDetailScreen({ route, navigation }) {
@@ -235,7 +235,7 @@ const styles = StyleSheet.create({
   backText: { fontFamily: FONTS.sansBold, fontSize: 13, color: COLORS.violet },
   title: { fontFamily: FONTS.display, fontSize: 22, color: COLORS.ink, marginBottom: SPACING.md },
   summaryCard: {
-    backgroundColor: COLORS.violetLight,
+    backgroundColor: COLORS.violetTint,
     borderRadius: RADIUS.lg,
     padding: SPACING.md,
     borderWidth: 1,
@@ -261,7 +261,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 5,
-    backgroundColor: COLORS.violetLight,
+    backgroundColor: COLORS.violetTint,
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: RADIUS.sm,
@@ -280,7 +280,7 @@ const styles = StyleSheet.create({
   },
   fileName: { flex: 1, fontFamily: FONTS.sansSemi, fontSize: 13, color: COLORS.ink },
   aiBtn: {
-    backgroundColor: COLORS.violetLight,
+    backgroundColor: COLORS.violetTint,
     padding: 7,
     borderRadius: 8,
   },

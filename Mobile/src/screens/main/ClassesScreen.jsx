@@ -92,7 +92,7 @@ const styles = StyleSheet.create({
     width: 38,
     height: 38,
     borderRadius: 10,
-    backgroundColor: COLORS.violetLight,
+    backgroundColor: COLORS.violetTint,
     alignItems: "center",
     justifyContent: "center",
   },

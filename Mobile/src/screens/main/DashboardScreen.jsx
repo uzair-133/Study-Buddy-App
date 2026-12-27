@@ -5,41 +5,65 @@ import {
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   TouchableOpacity,
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Award, BookOpen, FileText, Users } from "lucide-react-native";
+import * as WebBrowser from "expo-web-browser";
+import {
+  ArrowRight,
+  Award,
+  BookOpen,
+  Calendar,
+  CheckCircle2,
+  FileText,
+  Folder,
+  Plus,
+  Search,
+  Users,
+  X,
+  Zap,
+} from "lucide-react-native";
 import api from "../../api/axios";
 import { useAuth } from "../../context/AuthContext";
+import TopBar from "../../components/TopBar";
 import { COLORS, FONTS, RADIUS, SPACING } from "../../constants/theme";
 
+// 1-to-1 match of Frontend Student.jsx + Welcome.jsx + StatsCard.jsx + MainBento.jsx
 export default function DashboardScreen({ navigation }) {
   const { user } = useAuth();
   const isTeacher = user?.role === "teacher";
+  const roleLabel = user?.role ? user.role.charAt(0).toUpperCase() + user.role.slice(1) : "Student";
+
   const [subjects, setSubjects] = useState([]);
-  const [stats, setStats] = useState({
-    subjects: 0,
-    classes: 0,
-    files: 0,
-    quizzes: 0,
-  });
+  const [tasks, setTasks] = useState([]);
+  const [stats, setStats] = useState({ subjects: 0, classes: 0, files: 0, quizzes: 0 });
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+
+  // Live debounced search (exact match of Welcome.jsx)
+  const [query, setQuery] = useState("");
+  const [searchLoading, setSearchLoading] = useState(false);
+  const [searchResults, setSearchResults] = useState({ subject: [], chapter: [], material: [] });
 
   const loadData = useCallback(async () => {
     try {
       const classEndpoint = isTeacher ? "/api/class/getMyClass" : "/api/class/getJoinedClass";
-      const [dashRes, subRes, classRes, matRes, quizRes] = await Promise.allSettled([
+      const [dashRes, subRes, classRes, matRes, quizRes, taskRes] = await Promise.allSettled([
         api.get("/api/subject/getSubject?dashboard=true"),
         api.get("/api/subject/getSubject"),
         api.get(classEndpoint),
         api.get("/api/material/materials"),
         api.get("/api/quiz/history"),
+        api.get("/api/task/get"),
       ]);
 
       if (dashRes.status === "fulfilled") {
         setSubjects(dashRes.value.data?.subject || []);
+      }
+      if (taskRes.status === "fulfilled") {
+        setTasks(taskRes.value.data?.task || []);
       }
 
       setStats({
@@ -73,41 +97,66 @@ export default function DashboardScreen({ navigation }) {
     loadData();
   }, [loadData]);
 
+  useEffect(() => {
+    if (!query.trim()) {
+      setSearchResults({ subject: [], chapter: [], material: [] });
+      setSearchLoading(false);
+      return;
+    }
+
+    const timer = setTimeout(async () => {
+      try {
+        setSearchLoading(true);
+        const res = await api.get(`/api/search/?category=all&keyword=${encodeURIComponent(query.trim())}`);
+        const data = res.data?.allData || {};
+        setSearchResults({
+          subject: data.subject || [],
+          chapter: data.chapter || [],
+          material: data.material || data.files || [],
+        });
+      } catch (_) {
+        // ignore search error
+      } finally {
+        setSearchLoading(false);
+      }
+    }, 250);
+
+    return () => clearTimeout(timer);
+  }, [query]);
+
   const statCards = [
-    {
-      label: "My Subjects",
-      value: stats.subjects,
-      icon: BookOpen,
-      color: COLORS.violet,
-      bg: COLORS.violetLight,
-    },
+    { label: "My Subject", value: stats.subjects, icon: BookOpen, color: COLORS.violet, bg: COLORS.violetTint },
     {
       label: isTeacher ? "My Classes" : "Joined Classes",
       value: stats.classes,
       icon: Users,
       color: COLORS.sky,
-      bg: COLORS.skyLight,
+      bg: COLORS.skyTint,
     },
-    {
-      label: "Files Uploaded",
-      value: stats.files,
-      icon: FileText,
-      color: COLORS.amber,
-      bg: COLORS.amberLight,
-    },
-    {
-      label: "Quizzes Taken",
-      value: stats.quizzes,
-      icon: Award,
-      color: COLORS.emerald,
-      bg: COLORS.emeraldLight,
-    },
+    { label: "File Uploaded", value: stats.files, icon: FileText, color: COLORS.amber, bg: COLORS.amberTint },
+    { label: "Quiz Taken", value: stats.quizzes, icon: Award, color: COLORS.emerald, bg: COLORS.emeraldTint },
   ];
+
+  const hasSearch = query.trim().length > 0;
+  const totalSearchHits =
+    searchResults.subject.length + searchResults.chapter.length + searchResults.material.length;
+
+  const formatDatePill = (rawDate, month) => {
+    if (rawDate) {
+      const parsed = new Date(rawDate);
+      if (!Number.isNaN(parsed.getTime())) {
+        return parsed.toLocaleDateString(undefined, { day: "numeric", month: "short" });
+      }
+    }
+    return [rawDate, month].filter(Boolean).join(" ") || "Soon";
+  };
 
   return (
     <SafeAreaView style={styles.safe} edges={["top"]}>
+      <TopBar />
       <ScrollView
         contentContainerStyle={styles.container}
+        keyboardShouldPersistTaps="handled"
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
@@ -119,71 +168,239 @@ export default function DashboardScreen({ navigation }) {
           />
         }
       >
-        <View style={styles.welcomeCard}>
-          <Text style={styles.greeting}>Welcome back,</Text>
-          <Text style={styles.name}>{user?.name || "Learner"}</Text>
-          <View style={styles.badge}>
-            <Text style={styles.badgeText}>{(user?.role || "student").toUpperCase()}</Text>
-          </View>
+        {/* Welcome.jsx Search Pill (flex-col-reverse puts search on top in mobile view!) */}
+        <View style={styles.searchWrap}>
+          <Search size={16} color={COLORS.inkSoft} style={styles.searchIcon} />
+          <TextInput
+            style={styles.searchInput}
+            placeholder="Search subjects, notes, files..."
+            placeholderTextColor={COLORS.inkSoft}
+            value={query}
+            onChangeText={setQuery}
+          />
+          {searchLoading ? (
+            <ActivityIndicator size="small" color={COLORS.violet} />
+          ) : hasSearch ? (
+            <TouchableOpacity onPress={() => setQuery("")} style={{ padding: 4 }}>
+              <X size={15} color={COLORS.inkSoft} />
+            </TouchableOpacity>
+          ) : null}
         </View>
 
+        {hasSearch && !searchLoading ? (
+          <View style={styles.searchDropdown}>
+            {totalSearchHits === 0 ? (
+              <Text style={styles.searchEmpty}>No matches found for "{query.trim()}"</Text>
+            ) : (
+              <>
+                {searchResults.subject.slice(0, 3).map((s) => (
+                  <TouchableOpacity
+                    key={`s-${s._id}`}
+                    style={styles.searchItem}
+                    onPress={() => {
+                      setQuery("");
+                      navigation.navigate("Subjects", {
+                        screen: "SubjectDetail",
+                        params: { subjectId: s._id, subjectTitle: s.title, isClassSubject: Boolean(s.classId) },
+                      });
+                    }}
+                  >
+                    <BookOpen size={15} color={COLORS.violet} />
+                    <Text style={styles.searchItemText} numberOfLines={1}>{s.title}</Text>
+                  </TouchableOpacity>
+                ))}
+                {searchResults.chapter.slice(0, 3).map((c) => (
+                  <TouchableOpacity
+                    key={`c-${c._id}`}
+                    style={styles.searchItem}
+                    onPress={() => {
+                      setQuery("");
+                      const subId = c.subjectId?._id || c.subjectId;
+                      navigation.navigate("Subjects", {
+                        screen: "ChapterDetail",
+                        params: { subjectId: subId, chapterId: c._id, chapterTitle: c.title },
+                      });
+                    }}
+                  >
+                    <Folder size={15} color={COLORS.coral} />
+                    <Text style={styles.searchItemText} numberOfLines={1}>{c.title}</Text>
+                  </TouchableOpacity>
+                ))}
+                {searchResults.material.slice(0, 3).map((m) => (
+                  <TouchableOpacity
+                    key={`m-${m._id}`}
+                    style={styles.searchItem}
+                    onPress={() => {
+                      setQuery("");
+                      if (m.fileUrl) WebBrowser.openBrowserAsync(m.fileUrl);
+                    }}
+                  >
+                    <FileText size={15} color={COLORS.mint} />
+                    <Text style={styles.searchItemText} numberOfLines={1}>{m.fileName || "File"}</Text>
+                  </TouchableOpacity>
+                ))}
+              </>
+            )}
+          </View>
+        ) : null}
+
+        {/* Exact Welcome.jsx Heading Hierarchy */}
+        <View style={styles.welcomeBlock}>
+          <Text style={styles.dashTitle}>{roleLabel} Dashboard</Text>
+          <Text style={styles.welcomeName}>Welcome back, {user?.name || "Student"}!</Text>
+          <Text style={styles.welcomeSub}>
+            Here's what's happening across your subjects and classes.
+          </Text>
+        </View>
+
+        {/* Exact StatsCard.jsx 2x2 Grid (number+label left, colored icon right) */}
         <View style={styles.statsGrid}>
           {statCards.map((card) => {
             const Icon = card.icon;
             return (
               <View key={card.label} style={styles.statCard}>
-                <View style={[styles.statIconBox, { backgroundColor: card.bg }]}>
-                  <Icon size={20} color={card.color} />
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.statNum}>{loading ? "—" : card.value}</Text>
+                  <Text style={styles.statLabel} numberOfLines={1}>{card.label}</Text>
                 </View>
-                <Text style={styles.statNum}>{loading ? "—" : card.value}</Text>
-                <Text style={styles.statLabel}>{card.label}</Text>
+                <View style={[styles.statIconBox, { backgroundColor: card.bg }]}>
+                  <Icon size={19} color={card.color} />
+                </View>
               </View>
             );
           })}
         </View>
 
+        {/* Exact MainBento.jsx — Your Subjects */}
         <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>Recent Subjects</Text>
+          <Text style={styles.sectionTitle}>Your Subjects</Text>
           <TouchableOpacity onPress={() => navigation.navigate("Subjects")}>
-            <Text style={styles.seeAll}>See all</Text>
+            <Text style={styles.viewAll}>View all</Text>
           </TouchableOpacity>
         </View>
 
         {loading ? (
-          <ActivityIndicator color={COLORS.violet} style={{ marginTop: 24 }} />
+          <ActivityIndicator color={COLORS.violet} style={{ marginVertical: 18 }} />
         ) : subjects.length === 0 ? (
           <View style={styles.emptyCard}>
-            <Text style={styles.emptyTitle}>No subjects yet</Text>
-            <Text style={styles.emptySub}>Create your first subject from the Subjects tab.</Text>
+            <Text style={styles.emptyText}>
+              No subjects added yet. Create your first subject or join a class!
+            </Text>
           </View>
         ) : (
-          subjects.map((sub) => (
-            <TouchableOpacity
-              key={sub._id}
-              style={styles.subjectCard}
-              onPress={() =>
-                navigation.navigate("Subjects", {
-                  screen: "SubjectDetail",
-                  params: {
-                    subjectId: sub._id,
-                    subjectTitle: sub.title,
-                    isClassSubject: Boolean(sub.classId),
-                  },
-                })
-              }
-            >
-              <View style={styles.subjectIcon}>
-                <BookOpen size={18} color={COLORS.violet} />
-              </View>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.subjectTitle}>{sub.title}</Text>
-                <Text style={styles.subjectMeta}>
-                  {sub.type === "joined" ? "Class Subject" : "Personal Subject"}
-                </Text>
-              </View>
-            </TouchableOpacity>
-          ))
+          <View style={styles.subjectList}>
+            {subjects.map((sub) => {
+              const isJoined = sub.type === "joined";
+              return (
+                <TouchableOpacity
+                  key={sub._id}
+                  style={styles.subjectCard}
+                  onPress={() =>
+                    navigation.navigate("Subjects", {
+                      screen: "SubjectDetail",
+                      params: {
+                        subjectId: sub._id,
+                        subjectTitle: sub.title,
+                        isClassSubject: Boolean(sub.classId),
+                      },
+                    })
+                  }
+                >
+                  <Text style={styles.subjectTitle} numberOfLines={1}>{sub.title}</Text>
+                  <View
+                    style={[
+                      styles.subjectBadge,
+                      { backgroundColor: isJoined ? COLORS.coralTint : COLORS.violetTint },
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.subjectBadgeText,
+                        { color: isJoined ? COLORS.coral : COLORS.violet },
+                      ]}
+                    >
+                      {isJoined ? (isTeacher ? "Class Subject" : "Joined Class") : "My Subject"}
+                    </Text>
+                  </View>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
         )}
+
+        {/* Exact YourStudyPlanner.jsx Bento Card */}
+        <View style={styles.plannerCard}>
+          <View style={styles.plannerHeader}>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+              <View style={styles.plannerIcon}>
+                <Calendar size={16} color={COLORS.violet} />
+              </View>
+              <Text style={styles.plannerTitle}>Study Planner</Text>
+            </View>
+            <TouchableOpacity onPress={() => navigation.navigate("Planner")}>
+              <Text style={styles.viewAllSmall}>View all</Text>
+            </TouchableOpacity>
+          </View>
+
+          {tasks.length === 0 ? (
+            <Text style={styles.plannerEmpty}>
+              No upcoming study tasks yet. Plan your next session!
+            </Text>
+          ) : (
+            tasks.slice(0, 4).map((t, idx) => (
+              <View key={t._id || idx} style={[styles.taskRow, idx > 0 && styles.taskDivider]}>
+                <View style={styles.datePill}>
+                  <Text style={styles.datePillText}>{formatDatePill(t.date, t.month)}</Text>
+                </View>
+                <View style={{ flex: 1 }}>
+                  <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+                    <Text
+                      style={[styles.taskTitle, t.isCompleted && styles.taskCompleted]}
+                      numberOfLines={1}
+                    >
+                      {t.title}
+                    </Text>
+                    {t.isCompleted ? <CheckCircle2 size={13} color={COLORS.mint} /> : null}
+                  </View>
+                  {t.note ? (
+                    <Text style={styles.taskNote} numberOfLines={1}>{t.note}</Text>
+                  ) : null}
+                </View>
+              </View>
+            ))
+          )}
+
+          <TouchableOpacity
+            style={styles.addTaskBtn}
+            onPress={() => navigation.navigate("Planner")}
+          >
+            <Plus size={15} color={COLORS.violet} />
+            <Text style={styles.addTaskText}>Add Study Task</Text>
+          </TouchableOpacity>
+        </View>
+
+        {/* Exact YourExamPrep.jsx Smart Prep Card */}
+        <TouchableOpacity
+          style={styles.smartPrepCard}
+          activeOpacity={0.92}
+          onPress={() => navigation.navigate("AI Quiz")}
+        >
+          <View style={styles.decorCoral} />
+          <View style={styles.decorWhite} />
+
+          <View style={styles.smartPill}>
+            <Zap size={12} color={COLORS.paperRaised} />
+            <Text style={styles.smartPillText}>Smart Prep</Text>
+          </View>
+          <Text style={styles.smartTitle}>Exam coming up?</Text>
+          <Text style={styles.smartDesc}>
+            Gather every note, slide and question from your chapters in one view.
+          </Text>
+          <View style={styles.smartCta}>
+            <Text style={styles.smartCtaText}>Start Smart Prep</Text>
+            <ArrowRight size={14} color={COLORS.violet} />
+          </View>
+        </TouchableOpacity>
       </ScrollView>
     </SafeAreaView>
   );
@@ -191,88 +408,211 @@ export default function DashboardScreen({ navigation }) {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: COLORS.paper },
-  container: { padding: SPACING.lg, paddingBottom: 32 },
-  welcomeCard: {
+  container: { padding: SPACING.md, paddingBottom: 32 },
+  searchWrap: {
+    flexDirection: "row",
+    alignItems: "center",
     backgroundColor: COLORS.paperRaised,
-    borderRadius: RADIUS.lg,
-    padding: SPACING.lg,
+    borderRadius: RADIUS.full,
     borderWidth: 1,
     borderColor: COLORS.line,
-    marginBottom: SPACING.md,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    marginBottom: 14,
   },
-  greeting: { fontFamily: FONTS.sansMedium, fontSize: 13, color: COLORS.inkSoft },
-  name: { fontFamily: FONTS.display, fontSize: 26, color: COLORS.ink, marginTop: 2 },
-  badge: {
-    alignSelf: "flex-start",
-    backgroundColor: COLORS.violetLight,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: RADIUS.full,
-    marginTop: 10,
+  searchIcon: { marginRight: 8 },
+  searchInput: {
+    flex: 1,
+    fontFamily: FONTS.sans,
+    fontSize: 13,
+    color: COLORS.ink,
+    paddingVertical: 2,
   },
-  badgeText: { fontFamily: FONTS.sansBold, color: COLORS.violet, fontSize: 11 },
+  searchDropdown: {
+    backgroundColor: COLORS.paperRaised,
+    borderRadius: RADIUS.md,
+    borderWidth: 1,
+    borderColor: COLORS.line,
+    padding: 10,
+    marginBottom: 14,
+  },
+  searchEmpty: { fontFamily: FONTS.sans, fontSize: 12, color: COLORS.inkSoft, textAlign: "center", padding: 6 },
+  searchItem: { flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 8, paddingHorizontal: 4 },
+  searchItemText: { flex: 1, fontFamily: FONTS.sansSemi, fontSize: 13, color: COLORS.ink },
+  welcomeBlock: { marginBottom: 18 },
+  dashTitle: { fontFamily: FONTS.display, fontSize: 22, color: COLORS.ink },
+  welcomeName: { fontFamily: FONTS.sansSemi, fontSize: 17, color: COLORS.violet, marginTop: 3 },
+  welcomeSub: { fontFamily: FONTS.sans, fontSize: 12, color: COLORS.inkSoft, marginTop: 2 },
   statsGrid: {
     flexDirection: "row",
     flexWrap: "wrap",
     justifyContent: "space-between",
     gap: 10,
-    marginBottom: SPACING.lg,
+    marginBottom: 20,
   },
   statCard: {
     width: "48%",
     backgroundColor: COLORS.paperRaised,
-    borderRadius: RADIUS.lg,
-    padding: 16,
+    borderRadius: RADIUS.md,
+    padding: 14,
     borderWidth: 1,
     borderColor: COLORS.line,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 8,
   },
+  statNum: { fontFamily: FONTS.display, fontSize: 22, color: COLORS.ink },
+  statLabel: { fontFamily: FONTS.sans, fontSize: 12, color: COLORS.inkSoft, marginTop: 2 },
   statIconBox: {
     width: 38,
     height: 38,
-    borderRadius: 12,
+    borderRadius: RADIUS.sm,
     alignItems: "center",
     justifyContent: "center",
-    marginBottom: 10,
   },
-  statNum: { fontFamily: FONTS.displayBold, fontSize: 24, color: COLORS.ink },
-  statLabel: { fontFamily: FONTS.sansMedium, fontSize: 13, color: COLORS.inkSoft, marginTop: 2 },
   sectionHeader: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
     marginBottom: 12,
   },
-  sectionTitle: { fontFamily: FONTS.display, fontSize: 19, color: COLORS.ink },
-  seeAll: { fontFamily: FONTS.sansBold, fontSize: 13, color: COLORS.violet },
+  sectionTitle: { fontFamily: FONTS.display, fontSize: 17, color: COLORS.ink },
+  viewAll: { fontFamily: FONTS.sansSemi, fontSize: 13, color: COLORS.violet },
+  viewAllSmall: { fontFamily: FONTS.sansSemi, fontSize: 12, color: COLORS.violet },
   emptyCard: {
     backgroundColor: COLORS.paperRaised,
-    borderRadius: RADIUS.lg,
-    padding: SPACING.lg,
+    borderRadius: RADIUS.md,
+    padding: 20,
     borderWidth: 1,
     borderColor: COLORS.line,
     alignItems: "center",
+    marginBottom: 18,
   },
-  emptyTitle: { fontFamily: FONTS.sansBold, fontSize: 15, color: COLORS.ink },
-  emptySub: { fontFamily: FONTS.sans, fontSize: 13, color: COLORS.inkSoft, marginTop: 4, textAlign: "center" },
+  emptyText: { fontFamily: FONTS.sans, fontSize: 13, color: COLORS.inkSoft, textAlign: "center" },
+  subjectList: { gap: 10, marginBottom: 18 },
   subjectCard: {
-    flexDirection: "row",
-    alignItems: "center",
     backgroundColor: COLORS.paperRaised,
     borderRadius: RADIUS.md,
-    padding: 14,
+    padding: 16,
     borderWidth: 1,
     borderColor: COLORS.line,
-    marginBottom: 10,
-    gap: 12,
   },
-  subjectIcon: {
-    width: 40,
-    height: 40,
-    borderRadius: 12,
-    backgroundColor: COLORS.violetLight,
+  subjectTitle: { fontFamily: FONTS.display, fontSize: 16, color: COLORS.ink },
+  subjectBadge: {
+    alignSelf: "flex-start",
+    paddingHorizontal: 10,
+    paddingVertical: 3,
+    borderRadius: RADIUS.full,
+    marginTop: 10,
+  },
+  subjectBadgeText: { fontFamily: FONTS.sansSemi, fontSize: 11 },
+  plannerCard: {
+    backgroundColor: COLORS.paperRaised,
+    borderRadius: RADIUS.md,
+    padding: 18,
+    borderWidth: 1,
+    borderColor: COLORS.line,
+    marginBottom: 18,
+  },
+  plannerHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: 12,
+  },
+  plannerIcon: {
+    width: 32,
+    height: 32,
+    borderRadius: 10,
+    backgroundColor: COLORS.violetTint,
     alignItems: "center",
     justifyContent: "center",
   },
-  subjectTitle: { fontFamily: FONTS.sansBold, fontSize: 15, color: COLORS.ink },
-  subjectMeta: { fontFamily: FONTS.sans, fontSize: 12, color: COLORS.inkSoft, marginTop: 2 },
+  plannerTitle: { fontFamily: FONTS.display, fontSize: 16, color: COLORS.ink },
+  plannerEmpty: { fontFamily: FONTS.sans, fontSize: 12, color: COLORS.inkSoft, textAlign: "center", paddingVertical: 12 },
+  taskRow: { flexDirection: "row", alignItems: "flex-start", gap: 10, paddingVertical: 10 },
+  taskDivider: { borderTopWidth: 1, borderTopColor: COLORS.line },
+  datePill: {
+    backgroundColor: COLORS.paper,
+    borderRadius: 10,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    minWidth: 52,
+    alignItems: "center",
+  },
+  datePillText: { fontFamily: FONTS.display, fontSize: 11, color: COLORS.violet },
+  taskTitle: { fontFamily: FONTS.sansSemi, fontSize: 13, color: COLORS.ink, flexShrink: 1 },
+  taskCompleted: { textDecorationLine: "line-through", color: COLORS.inkSoft },
+  taskNote: { fontFamily: FONTS.sans, fontSize: 11, color: COLORS.inkSoft, marginTop: 2 },
+  addTaskBtn: {
+    marginTop: 12,
+    paddingVertical: 10,
+    borderRadius: RADIUS.sm,
+    borderWidth: 1,
+    borderStyle: "dashed",
+    borderColor: COLORS.violetBorder,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+  },
+  addTaskText: { fontFamily: FONTS.sansSemi, fontSize: 12, color: COLORS.violet },
+  smartPrepCard: {
+    backgroundColor: COLORS.violet,
+    borderRadius: RADIUS.md,
+    padding: 20,
+    overflow: "hidden",
+    position: "relative",
+  },
+  decorCoral: {
+    position: "absolute",
+    top: -24,
+    right: -24,
+    width: 112,
+    height: 112,
+    borderRadius: 56,
+    backgroundColor: COLORS.coralGlow,
+  },
+  decorWhite: {
+    position: "absolute",
+    bottom: -30,
+    left: -24,
+    width: 96,
+    height: 96,
+    borderRadius: 48,
+    backgroundColor: "rgba(255,255,255,0.10)",
+  },
+  smartPill: {
+    alignSelf: "flex-start",
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    backgroundColor: "rgba(255,255,255,0.16)",
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: RADIUS.full,
+    marginBottom: 8,
+  },
+  smartPillText: { fontFamily: FONTS.sansSemi, fontSize: 11, color: COLORS.paperRaised },
+  smartTitle: { fontFamily: FONTS.display, fontSize: 18, color: COLORS.paperRaised },
+  smartDesc: {
+    fontFamily: FONTS.sans,
+    fontSize: 13,
+    color: "rgba(255,255,255,0.85)",
+    marginTop: 4,
+    lineHeight: 19,
+  },
+  smartCta: {
+    alignSelf: "flex-start",
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    backgroundColor: COLORS.paperRaised,
+    paddingHorizontal: 16,
+    paddingVertical: 9,
+    borderRadius: RADIUS.full,
+    marginTop: 14,
+  },
+  smartCtaText: { fontFamily: FONTS.sansSemi, fontSize: 12, color: COLORS.violet },
 });

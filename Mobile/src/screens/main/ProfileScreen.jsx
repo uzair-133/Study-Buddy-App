@@ -117,7 +117,7 @@ const styles = StyleSheet.create({
     width: 56,
     height: 56,
     borderRadius: 28,
-    backgroundColor: COLORS.violetLight,
+    backgroundColor: COLORS.violetTint,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -135,7 +135,7 @@ const styles = StyleSheet.create({
     borderColor: COLORS.line,
     marginBottom: 12,
   },
-  dangerBtn: { borderColor: COLORS.dangerLight, backgroundColor: "#FFF5F5" },
+  dangerBtn: { borderColor: COLORS.dangerTint, backgroundColor: "#FFF5F5" },
   menuText: { fontFamily: FONTS.sansBold, fontSize: 15, color: COLORS.ink },
   version: { fontFamily: FONTS.sans, textAlign: "center", color: COLORS.inkSoft, fontSize: 12, marginTop: "auto" },
 });
