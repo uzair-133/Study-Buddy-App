@@ -21,6 +21,7 @@ import {
 import { COLORS, FONTS, FONT_SIZE, RADIUS, SHADOWS } from "../../constants/theme";
 import { useResponsive } from "../../utils/responsive";
 import MobileNavbar from "../../components/MobileNavbar";
+import SiteFooter from "../../components/SiteFooter";
 import FadeInView from "../../components/FadeInView";
 
 // Content copied 1:1 from Frontend/src/Components/Feature.jsx
@@ -466,20 +467,7 @@ export default function LandingScreen({ navigation, route }) {
         </View>
 
         {/* ---------- Footer.jsx ---------- */}
-        <View style={[styles.footer, containerStyle, isTablet && styles.footerTablet]}>
-          <Text style={styles.footerText}>© 2026 StowRack Study. All rights reserved.</Text>
-          <View style={[styles.footerLinks, isTablet && { paddingTop: 0 }]}>
-            <TouchableOpacity onPress={() => scrollToSection("features")}>
-              <Text style={styles.footerText}>Features</Text>
-            </TouchableOpacity>
-            <TouchableOpacity onPress={() => scrollToSection("how")}>
-              <Text style={styles.footerText}>How its Works</Text>
-            </TouchableOpacity>
-            <TouchableOpacity onPress={() => navigation.navigate("Login")}>
-              <Text style={styles.footerText}>Log in</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
+        <SiteFooter navigation={navigation} onScrollToSection={scrollToSection} />
       </ScrollView>
     </SafeAreaView>
   );

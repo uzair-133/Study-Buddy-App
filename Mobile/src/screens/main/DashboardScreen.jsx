@@ -352,10 +352,13 @@ export default function DashboardScreen({ navigation }) {
         )}
 
         {/* Exact MainBento.jsx — AI Quiz Generator Card (Screenshot 1) */}
-        <QuizGeneratorCard navigation={navigation} />
+        <FadeInView delay={120} distance={16}>
+          <QuizGeneratorCard navigation={navigation} />
+        </FadeInView>
 
         {/* Exact YourStudyPlanner.jsx Bento Card */}
-        <View style={styles.plannerCard}>
+        <FadeInView delay={160} distance={16}>
+          <View style={styles.plannerCard}>
           <View style={styles.plannerHeader}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
               <View style={styles.plannerIcon}>
@@ -403,14 +406,16 @@ export default function DashboardScreen({ navigation }) {
             <Plus size={15} color={COLORS.violet} />
             <Text style={styles.addTaskText}>Add Study Task</Text>
           </TouchableOpacity>
-        </View>
+          </View>
+        </FadeInView>
 
         {/* Exact YourExamPrep.jsx Smart Prep Card */}
-        <TouchableOpacity
-          style={styles.smartPrepCard}
-          activeOpacity={0.92}
-          onPress={() => navigation.navigate("AI Quiz")}
-        >
+        <FadeInView delay={200} distance={16}>
+          <TouchableOpacity
+            style={styles.smartPrepCard}
+            activeOpacity={0.92}
+            onPress={() => navigation.navigate("AI Quiz")}
+          >
           <View style={styles.decorCoral} />
           <View style={styles.decorWhite} />
 
@@ -426,10 +431,15 @@ export default function DashboardScreen({ navigation }) {
             <Text style={styles.smartCtaText}>Start Smart Prep</Text>
             <ArrowRight size={14} color={COLORS.violet} />
           </View>
-        </TouchableOpacity>
+          </TouchableOpacity>
+        </FadeInView>
 
         {/* Exact QuizPerformanceCard.jsx (Screenshot 2) */}
-        {!isTeacher ? <QuizPerformanceCard refreshTrigger={refreshTick} /> : null}
+        {!isTeacher ? (
+          <FadeInView delay={240} distance={16}>
+            <QuizPerformanceCard refreshTrigger={refreshTick} />
+          </FadeInView>
+        ) : null}
       </ScrollView>
     </SafeAreaView>
   );
