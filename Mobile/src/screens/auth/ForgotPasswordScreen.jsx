@@ -1,17 +1,19 @@
 import React, { useState } from "react";
-import {
-  ActivityIndicator,
-  StyleSheet,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
-} from "react-native";
+import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { ArrowLeft } from "lucide-react-native";
 import api from "../../api/axios";
-import { COLORS, FONTS, RADIUS, SPACING } from "../../constants/theme";
+import { COLORS, FONTS, FONT_SIZE, RADIUS, SHADOWS } from "../../constants/theme";
+import { useResponsive } from "../../utils/responsive";
+import useFocusReplay from "../../utils/useFocusReplay";
+import FadeInView from "../../components/FadeInView";
+import FormInput from "../../components/FormInput";
+import PressableScale from "../../components/PressableScale";
 
+// 1-to-1 match of Frontend/src/Pages/Forget.jsx
 export default function ForgotPasswordScreen({ navigation }) {
+  const { horizontalPadding } = useResponsive();
+  const replay = useFocusReplay(navigation);
   const [email, setEmail] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [message, setMessage] = useState("");
@@ -27,9 +29,9 @@ export default function ForgotPasswordScreen({ navigation }) {
     setSubmitting(true);
     try {
       const res = await api.post("/api/auth/forgot-password", { email: email.trim() });
-      setMessage(res.data?.message || "Password reset link sent to your email.");
+      setMessage(res.data?.message || "Password reset link sent to your email");
     } catch (err) {
-      setError(err.response?.data?.message || "Could not send reset link.");
+      setError(err.response?.data?.message || "Something went wrong");
     } finally {
       setSubmitting(false);
     }
@@ -37,80 +39,84 @@ export default function ForgotPasswordScreen({ navigation }) {
 
   return (
     <SafeAreaView style={styles.safe}>
-      <View style={styles.container}>
-        <Text style={styles.title}>Reset Password</Text>
-        <Text style={styles.sub}>Enter your email and we will send you a reset link.</Text>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+        <ScrollView
+          contentContainerStyle={[styles.container, { paddingHorizontal: horizontalPadding }]}
+          keyboardShouldPersistTaps="handled"
+        >
+          <FadeInView trigger={replay} style={styles.wrap}>
+            <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backRow}>
+              <ArrowLeft size={16} color={COLORS.violet} />
+              <Text style={styles.backText}>Back to Log in</Text>
+            </TouchableOpacity>
 
-        <View style={styles.card}>
-          {error ? <Text style={styles.errorText}>{error}</Text> : null}
-          {message ? <Text style={styles.successText}>{message}</Text> : null}
+            {/* w-full max-w-md bg-paper-raised border border-line rounded-2xl p-8 */}
+            <View style={styles.card}>
+              <Text style={styles.title}>Forgot Password?</Text>
+              <Text style={styles.sub}>Enter your email and we'll send you a reset link.</Text>
 
-          <Text style={styles.label}>Email</Text>
-          <TextInput
-            style={styles.input}
-            placeholder="you@example.com"
-            placeholderTextColor={COLORS.inkSoft}
-            autoCapitalize="none"
-            keyboardType="email-address"
-            value={email}
-            onChangeText={setEmail}
-          />
+              <View style={{ gap: 16 }}>
+                <FadeInView trigger={replay} delay={150} distance={14}>
+                  <FormInput
+                    placeholder="you@example.com"
+                    autoCapitalize="none"
+                    keyboardType="email-address"
+                    value={email}
+                    onChangeText={setEmail}
+                  />
+                </FadeInView>
 
-          <TouchableOpacity
-            style={[styles.primaryBtn, submitting && { opacity: 0.7 }]}
-            onPress={handleSubmit}
-            disabled={submitting}
-          >
-            {submitting ? (
-              <ActivityIndicator color={COLORS.paperRaised} />
-            ) : (
-              <Text style={styles.primaryBtnText}>Send Reset Link</Text>
-            )}
-          </TouchableOpacity>
+                {error ? <Text style={styles.errorText}>{error}</Text> : null}
+                {message ? <Text style={styles.successText}>{message}</Text> : null}
 
-          <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
-            <Text style={styles.linkText}>Back to Sign In</Text>
-          </TouchableOpacity>
-        </View>
-      </View>
+                <FadeInView trigger={replay} delay={230} distance={14}>
+                  <PressableScale style={styles.primaryBtn} onPress={handleSubmit} disabled={submitting}>
+                    {submitting ? (
+                      <>
+                        <ActivityIndicator color={COLORS.paperRaised} size="small" />
+                        <Text style={styles.primaryBtnText}>Sending...</Text>
+                      </>
+                    ) : (
+                      <Text style={styles.primaryBtnText}>Send Reset Link</Text>
+                    )}
+                  </PressableScale>
+                </FadeInView>
+              </View>
+            </View>
+          </FadeInView>
+        </ScrollView>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: COLORS.paper },
-  container: { flex: 1, justifyContent: "center", padding: SPACING.lg },
-  title: { fontFamily: FONTS.display, fontSize: 24, color: COLORS.ink, textAlign: "center" },
-  sub: { fontFamily: FONTS.sans, fontSize: 14, color: COLORS.inkSoft, textAlign: "center", marginTop: 6, marginBottom: SPACING.lg },
+  container: { flexGrow: 1, justifyContent: "center", paddingVertical: 24 },
+  wrap: { width: "100%", maxWidth: 448, alignSelf: "center" },
+  backRow: { flexDirection: "row", alignItems: "center", gap: 6, marginBottom: 14 },
+  backText: { fontFamily: FONTS.sansSemi, fontSize: FONT_SIZE.sm, color: COLORS.violet },
   card: {
     backgroundColor: COLORS.paperRaised,
-    borderRadius: RADIUS.lg,
-    padding: SPACING.lg,
+    borderRadius: RADIUS.md,
     borderWidth: 1,
     borderColor: COLORS.line,
+    padding: 32,
+    ...SHADOWS.sm,
   },
-  errorText: { fontFamily: FONTS.sansSemi, color: COLORS.danger, fontSize: 13, marginBottom: 10 },
-  successText: { fontFamily: FONTS.sansBold, color: COLORS.mint, fontSize: 13, marginBottom: 10 },
-  label: { fontFamily: FONTS.sansSemi, fontSize: 13, color: COLORS.ink, marginBottom: 6 },
-  input: {
-    borderWidth: 1,
-    borderColor: COLORS.line,
-    backgroundColor: COLORS.paper,
-    borderRadius: RADIUS.sm,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    fontFamily: FONTS.sans,
-    fontSize: 15,
-    color: COLORS.ink,
-  },
+  title: { fontFamily: FONTS.display, fontSize: FONT_SIZE["2xl"], color: COLORS.ink, marginBottom: 8 },
+  sub: { fontFamily: FONTS.sans, fontSize: FONT_SIZE.sm, lineHeight: 20, color: COLORS.inkSoft, marginBottom: 24 },
+  errorText: { fontFamily: FONTS.sans, fontSize: FONT_SIZE.sm, color: COLORS.coral },
+  successText: { fontFamily: FONTS.sans, fontSize: FONT_SIZE.sm, color: COLORS.mint },
   primaryBtn: {
     backgroundColor: COLORS.violet,
-    paddingVertical: 14,
-    borderRadius: RADIUS.md,
+    paddingVertical: 13,
+    borderRadius: RADIUS.full,
+    flexDirection: "row",
     alignItems: "center",
-    marginTop: 18,
+    justifyContent: "center",
+    gap: 8,
+    ...SHADOWS.sm,
   },
-  primaryBtnText: { fontFamily: FONTS.sansBold, color: COLORS.paperRaised, fontSize: 15 },
-  backBtn: { alignItems: "center", marginTop: 16 },
-  linkText: { fontFamily: FONTS.sansBold, color: COLORS.violet, fontSize: 14 },
+  primaryBtnText: { fontFamily: FONTS.sansSemi, fontSize: FONT_SIZE.base, color: COLORS.paperRaised },
 });

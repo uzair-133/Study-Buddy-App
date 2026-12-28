@@ -1,27 +1,34 @@
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
+  Animated,
+  Easing,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
-  StyleSheet,
   Text,
-  TextInput,
   TouchableOpacity,
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Eye, EyeOff } from "lucide-react-native";
 import { useAuth } from "../../context/AuthContext";
-import { COLORS, FONTS, RADIUS, SHADOWS, SPACING } from "../../constants/theme";
+import { COLORS } from "../../constants/theme";
 import { useResponsive } from "../../utils/responsive";
+import useFocusReplay from "../../utils/useFocusReplay";
 import MobileNavbar from "../../components/MobileNavbar";
+import SiteFooter from "../../components/SiteFooter";
 import FadeInView from "../../components/FadeInView";
+import FormInput from "../../components/FormInput";
+import PressableScale from "../../components/PressableScale";
+import { authStyles as styles } from "./authStyles";
 
-// 1-to-1 match of Frontend/src/Pages/SignUp.jsx
+// 1-to-1 match of Frontend/src/Pages/SignUp.jsx (Navbar + card + Footer, data-aos="fade-up")
 export default function SignUpScreen({ navigation }) {
   const { signup } = useAuth();
-  const { horizontalPadding, authMaxWidth } = useResponsive();
+  const { horizontalPadding } = useResponsive();
+  const replay = useFocusReplay(navigation);
+
   const [role, setRole] = useState("student");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -30,6 +37,21 @@ export default function SignUpScreen({ navigation }) {
   const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
+
+  // Sliding pill animation for the Student / Teacher toggle
+  const [trackWidth, setTrackWidth] = useState(0);
+  const pillX = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    Animated.timing(pillX, {
+      toValue: role === "student" ? 0 : 1,
+      duration: 240,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: true,
+    }).start();
+  }, [role, pillX]);
+
+  const pillWidth = trackWidth > 0 ? (trackWidth - 8) / 2 : 0;
 
   const handleSignUp = async () => {
     setError("");
@@ -56,11 +78,9 @@ export default function SignUpScreen({ navigation }) {
       await signup({ name: name.trim(), email: email.trim(), password, role });
       navigation.replace("CheckYourEmail", { email: email.trim() });
     } catch (err) {
-      const msg =
-        err.response?.data?.message ||
-        err.response?.data?.errors?.[0]?.msg ||
-        "Something went wrong";
-      setError(msg);
+      setError(
+        err.response?.data?.message || err.response?.data?.errors?.[0]?.msg || "Something went wrong"
+      );
     } finally {
       setSubmitting(false);
     }
@@ -69,207 +89,153 @@ export default function SignUpScreen({ navigation }) {
   return (
     <SafeAreaView style={styles.safe} edges={["top", "left", "right"]}>
       <MobileNavbar navigation={navigation} />
-      <KeyboardAvoidingView
-        style={{ flex: 1 }}
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
-      >
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         <ScrollView
-          contentContainerStyle={[styles.container, { paddingHorizontal: horizontalPadding }]}
+          contentContainerStyle={styles.scrollContent}
           keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
         >
-          <FadeInView style={[styles.wrap, { maxWidth: authMaxWidth }]}>
-            <Text style={styles.brand}>StowRack Study</Text>
+          <View style={[styles.main, { maxWidth: 440 + horizontalPadding * 2, paddingHorizontal: horizontalPadding }]}>
+            <FadeInView trigger={replay}>
+              <Text style={styles.brand}>StowRack Study</Text>
+            </FadeInView>
 
-            <View style={styles.card}>
-            <Text style={styles.heading}>Create your account</Text>
-            <Text style={styles.subheading}>Get started — it only takes a minute.</Text>
+            <FadeInView trigger={replay} delay={120}>
+              <View style={styles.card}>
+                <Text style={styles.heading}>Create your account</Text>
+                <Text style={styles.subheading}>Get started — it only takes a minute.</Text>
 
-            {error ? (
-              <View style={styles.errorBox}>
-                <Text style={styles.errorText}>{error}</Text>
+                <View style={[styles.form, { gap: 14 }]}>
+                  {/* Role toggle with sliding pill */}
+                  <FadeInView trigger={replay} delay={200} distance={14}>
+                    <View style={styles.roleTrack} onLayout={(e) => setTrackWidth(e.nativeEvent.layout.width)}>
+                      {pillWidth > 0 ? (
+                        <Animated.View
+                          pointerEvents="none"
+                          style={[
+                            styles.roleBtnActive,
+                            {
+                              position: "absolute",
+                              top: 4,
+                              bottom: 4,
+                              left: 4,
+                              width: pillWidth,
+                              borderRadius: 8,
+                              transform: [
+                                {
+                                  translateX: pillX.interpolate({
+                                    inputRange: [0, 1],
+                                    outputRange: [0, pillWidth],
+                                  }),
+                                },
+                              ],
+                            },
+                          ]}
+                        />
+                      ) : null}
+                      {[
+                        { key: "student", label: "I am Student" },
+                        { key: "teacher", label: "I am Teacher" },
+                      ].map((item) => (
+                        <TouchableOpacity
+                          key={item.key}
+                          style={styles.roleBtn}
+                          onPress={() => setRole(item.key)}
+                          activeOpacity={0.8}
+                        >
+                          <Text style={[styles.roleText, role === item.key && styles.roleTextActive]}>
+                            {item.label}
+                          </Text>
+                        </TouchableOpacity>
+                      ))}
+                    </View>
+                  </FadeInView>
+
+                  <FadeInView trigger={replay} delay={260} distance={14}>
+                    <FormInput label="Full Name" placeholder="Enter your name" value={name} onChangeText={setName} />
+                  </FadeInView>
+
+                  <FadeInView trigger={replay} delay={320} distance={14}>
+                    <FormInput
+                      label="Email"
+                      placeholder="you@example.com"
+                      autoCapitalize="none"
+                      keyboardType="email-address"
+                      value={email}
+                      onChangeText={setEmail}
+                    />
+                  </FadeInView>
+
+                  <FadeInView trigger={replay} delay={380} distance={14}>
+                    <FormInput
+                      label="Password"
+                      placeholder="At least 6 characters"
+                      secureTextEntry={!showPassword}
+                      value={password}
+                      onChangeText={setPassword}
+                      rightAccessory={
+                        <TouchableOpacity
+                          onPress={() => setShowPassword((v) => !v)}
+                          style={styles.eyeBtn}
+                          accessibilityLabel="Toggle password visibility"
+                        >
+                          {showPassword ? (
+                            <EyeOff size={18} color={COLORS.inkSoft} />
+                          ) : (
+                            <Eye size={18} color={COLORS.inkSoft} />
+                          )}
+                        </TouchableOpacity>
+                      }
+                    />
+                  </FadeInView>
+
+                  <FadeInView trigger={replay} delay={440} distance={14}>
+                    <FormInput
+                      label="Confirm Password"
+                      placeholder="Re-enter password"
+                      secureTextEntry={!showPassword}
+                      value={confirmPassword}
+                      onChangeText={setConfirmPassword}
+                    />
+                  </FadeInView>
+
+                  {error ? (
+                    <FadeInView trigger={error} duration={300} distance={8}>
+                      <View style={styles.errorBox}>
+                        <Text style={styles.errorText}>{error}</Text>
+                      </View>
+                    </FadeInView>
+                  ) : null}
+
+                  <FadeInView trigger={replay} delay={500} distance={14} style={{ marginTop: 4 }}>
+                    <PressableScale style={styles.primaryBtn} onPress={handleSignUp} disabled={submitting}>
+                      {submitting ? (
+                        <>
+                          <ActivityIndicator color={COLORS.paperRaised} size="small" />
+                          <Text style={styles.primaryBtnText}>Creating account...</Text>
+                        </>
+                      ) : (
+                        <Text style={styles.primaryBtnText}>Sign Up</Text>
+                      )}
+                    </PressableScale>
+                  </FadeInView>
+
+                  <View style={styles.switchRow}>
+                    <Text style={styles.switchText}>Already have an account?</Text>
+                    <TouchableOpacity onPress={() => navigation.navigate("Login")}>
+                      <Text style={styles.switchLink}>Log In</Text>
+                    </TouchableOpacity>
+                  </View>
+                </View>
               </View>
-            ) : null}
+            </FadeInView>
+          </View>
 
-            {/* Exact segmented toggle from Frontend/src/Pages/SignUp.jsx */}
-            <View style={styles.roleTrack}>
-              <TouchableOpacity
-                style={[styles.roleBtn, role === "student" && styles.roleBtnActive]}
-                onPress={() => setRole("student")}
-              >
-                <Text style={[styles.roleText, role === "student" && styles.roleTextActive]}>
-                  I am Student
-                </Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={[styles.roleBtn, role === "teacher" && styles.roleBtnActive]}
-                onPress={() => setRole("teacher")}
-              >
-                <Text style={[styles.roleText, role === "teacher" && styles.roleTextActive]}>
-                  I am Teacher
-                </Text>
-              </TouchableOpacity>
-            </View>
-
-            <Text style={styles.label}>Full Name</Text>
-            <TextInput
-              style={styles.input}
-              placeholder="e.g. Ali Khan"
-              placeholderTextColor={COLORS.inkSoft}
-              value={name}
-              onChangeText={setName}
-            />
-
-            <Text style={styles.label}>Email</Text>
-            <TextInput
-              style={styles.input}
-              placeholder="you@example.com"
-              placeholderTextColor={COLORS.inkSoft}
-              autoCapitalize="none"
-              keyboardType="email-address"
-              value={email}
-              onChangeText={setEmail}
-            />
-
-            <Text style={styles.label}>Password</Text>
-            <View style={styles.passwordRow}>
-              <TextInput
-                style={styles.passwordInput}
-                placeholder="Minimum 6 characters"
-                placeholderTextColor={COLORS.inkSoft}
-                secureTextEntry={!showPassword}
-                value={password}
-                onChangeText={setPassword}
-              />
-              <TouchableOpacity onPress={() => setShowPassword((v) => !v)} style={styles.eyeBtn}>
-                {showPassword ? (
-                  <EyeOff size={18} color={COLORS.inkSoft} />
-                ) : (
-                  <Eye size={18} color={COLORS.inkSoft} />
-                )}
-              </TouchableOpacity>
-            </View>
-
-            <Text style={styles.label}>Confirm Password</Text>
-            <TextInput
-              style={styles.input}
-              placeholder="Re-enter your password"
-              placeholderTextColor={COLORS.inkSoft}
-              secureTextEntry={!showPassword}
-              value={confirmPassword}
-              onChangeText={setConfirmPassword}
-            />
-
-            <TouchableOpacity
-              style={[styles.primaryBtn, submitting && styles.disabledBtn]}
-              onPress={handleSignUp}
-              disabled={submitting}
-            >
-              {submitting ? (
-                <ActivityIndicator color={COLORS.paperRaised} />
-              ) : (
-                <Text style={styles.primaryBtnText}>Create Account</Text>
-              )}
-            </TouchableOpacity>
-
-            <View style={styles.footerRow}>
-              <Text style={styles.footerText}>Already have an account? </Text>
-              <TouchableOpacity onPress={() => navigation.navigate("Login")}>
-                <Text style={styles.linkText}>Log in</Text>
-              </TouchableOpacity>
-            </View>
-            </View>
+          <FadeInView trigger={replay} delay={560}>
+            <SiteFooter navigation={navigation} />
           </FadeInView>
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
-
-const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: COLORS.paper },
-  container: { flexGrow: 1, justifyContent: "center", paddingVertical: 24 },
-  wrap: { width: "100%", alignSelf: "center" },
-  brand: {
-    textAlign: "center",
-    fontFamily: FONTS.display,
-    fontSize: 22,
-    color: COLORS.ink,
-    marginBottom: 18,
-  },
-  card: {
-    backgroundColor: COLORS.paperRaised,
-    borderRadius: RADIUS.lg,
-    padding: 24,
-    borderWidth: 1,
-    borderColor: COLORS.line,
-    ...SHADOWS.lg,
-  },
-  heading: { fontFamily: FONTS.display, fontSize: 24, color: COLORS.ink },
-  subheading: { fontFamily: FONTS.sans, fontSize: 13, color: COLORS.inkSoft, marginTop: 4, marginBottom: 16 },
-  errorBox: {
-    backgroundColor: COLORS.coralTint,
-    padding: SPACING.sm,
-    borderRadius: RADIUS.sm,
-    marginBottom: 10,
-  },
-  errorText: { fontFamily: FONTS.sansSemi, color: COLORS.coral, fontSize: 13 },
-  roleTrack: {
-    flexDirection: "row",
-    backgroundColor: COLORS.paper,
-    borderRadius: RADIUS.sm,
-    padding: 4,
-    borderWidth: 1,
-    borderColor: COLORS.line,
-    marginBottom: 6,
-  },
-  roleBtn: {
-    flex: 1,
-    paddingVertical: 9,
-    borderRadius: 9,
-    alignItems: "center",
-  },
-  roleBtnActive: { backgroundColor: COLORS.violet },
-  roleText: { fontFamily: FONTS.sansSemi, fontSize: 13, color: COLORS.inkSoft },
-  roleTextActive: { color: COLORS.paperRaised },
-  label: { fontFamily: FONTS.sansSemi, fontSize: 13, color: COLORS.ink, marginBottom: 6, marginTop: 10 },
-  input: {
-    borderWidth: 1,
-    borderColor: COLORS.line,
-    backgroundColor: "rgba(241, 238, 251, 0.7)",
-    borderRadius: RADIUS.sm,
-    paddingHorizontal: 14,
-    paddingVertical: 11,
-    fontFamily: FONTS.sans,
-    fontSize: 14,
-    color: COLORS.ink,
-  },
-  passwordRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    borderWidth: 1,
-    borderColor: COLORS.line,
-    backgroundColor: "rgba(241, 238, 251, 0.7)",
-    borderRadius: RADIUS.sm,
-  },
-  passwordInput: {
-    flex: 1,
-    paddingHorizontal: 14,
-    paddingVertical: 11,
-    fontFamily: FONTS.sans,
-    fontSize: 14,
-    color: COLORS.ink,
-  },
-  eyeBtn: { paddingHorizontal: 12 },
-  primaryBtn: {
-    backgroundColor: COLORS.violet,
-    paddingVertical: 13,
-    borderRadius: RADIUS.sm,
-    alignItems: "center",
-    marginTop: 20,
-  },
-  disabledBtn: { opacity: 0.7 },
-  primaryBtnText: { fontFamily: FONTS.sansSemi, color: COLORS.paperRaised, fontSize: 15 },
-  footerRow: { flexDirection: "row", justifyContent: "center", marginTop: 18 },
-  footerText: { fontFamily: FONTS.sans, color: COLORS.inkSoft, fontSize: 13 },
-  linkText: { fontFamily: FONTS.sansSemi, color: COLORS.violet, fontSize: 13 },
-});

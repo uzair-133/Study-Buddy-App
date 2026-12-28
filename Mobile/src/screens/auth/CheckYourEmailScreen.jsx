@@ -1,64 +1,70 @@
 import React from "react";
-import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Mail } from "lucide-react-native";
-import { COLORS, FONTS, RADIUS, SPACING } from "../../constants/theme";
+import { COLORS, FONTS, FONT_SIZE, RADIUS, SHADOWS } from "../../constants/theme";
+import { useResponsive } from "../../utils/responsive";
+import MobileNavbar from "../../components/MobileNavbar";
+import FadeInView from "../../components/FadeInView";
 
+// 1-to-1 match of Frontend/src/Components/CheckYourEmail.jsx
 export default function CheckYourEmailScreen({ route, navigation }) {
   const email = route.params?.email || "your email";
+  const { horizontalPadding } = useResponsive();
 
   return (
-    <SafeAreaView style={styles.safe}>
-      <View style={styles.container}>
-        <View style={styles.card}>
-          <View style={styles.iconCircle}>
-            <Mail size={32} color={COLORS.violet} />
+    <SafeAreaView style={styles.safe} edges={["top", "left", "right"]}>
+      <MobileNavbar navigation={navigation} />
+      <ScrollView contentContainerStyle={[styles.container, { paddingHorizontal: horizontalPadding }]}>
+        <FadeInView style={styles.wrap}>
+          {/* max-w-md text-center bg-paper-raised border border-line rounded-2xl p-8 */}
+          <View style={styles.card}>
+            <FadeInView delay={150} direction="none" duration={500}>
+              <Mail size={40} color={COLORS.violet} style={{ alignSelf: "center", marginBottom: 16 }} />
+            </FadeInView>
+            <Text style={styles.title}>Check your inbox</Text>
+            <Text style={styles.body}>
+              We've sent a verification link to <Text style={styles.bold}>{email}</Text>. Click the link
+              in the email to activate your account.
+            </Text>
+            <TouchableOpacity onPress={() => navigation.replace("Login")}>
+              <Text style={styles.link}>Back to Login</Text>
+            </TouchableOpacity>
           </View>
-          <Text style={styles.title}>Check Your Inbox</Text>
-          <Text style={styles.body}>
-            We sent a verification link to <Text style={styles.bold}>{email}</Text>. Open the email
-            and tap the link to activate your account, then sign in here.
-          </Text>
-          <TouchableOpacity
-            style={styles.primaryBtn}
-            onPress={() => navigation.replace("Login")}
-          >
-            <Text style={styles.primaryBtnText}>Back to Sign In</Text>
-          </TouchableOpacity>
-        </View>
-      </View>
+        </FadeInView>
+      </ScrollView>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: COLORS.paper },
-  container: { flex: 1, justifyContent: "center", padding: SPACING.lg },
+  container: { flexGrow: 1, justifyContent: "center", paddingVertical: 24 },
+  wrap: { width: "100%", maxWidth: 448, alignSelf: "center" },
   card: {
     backgroundColor: COLORS.paperRaised,
-    borderRadius: RADIUS.lg,
-    padding: SPACING.xl,
+    borderRadius: RADIUS.md,
     borderWidth: 1,
     borderColor: COLORS.line,
+    padding: 32,
     alignItems: "center",
+    ...SHADOWS.sm,
   },
-  iconCircle: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
-    backgroundColor: COLORS.violetTint,
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: SPACING.md,
+  title: {
+    fontFamily: FONTS.display,
+    fontSize: FONT_SIZE["2xl"],
+    color: COLORS.ink,
+    marginBottom: 8,
+    textAlign: "center",
   },
-  title: { fontFamily: FONTS.display, fontSize: 22, color: COLORS.ink, marginBottom: 8 },
-  body: { fontFamily: FONTS.sans, fontSize: 14, color: COLORS.inkSoft, textAlign: "center", lineHeight: 22, marginBottom: 22 },
+  body: {
+    fontFamily: FONTS.sans,
+    fontSize: FONT_SIZE.sm,
+    lineHeight: 21,
+    color: COLORS.inkSoft,
+    textAlign: "center",
+    marginBottom: 24,
+  },
   bold: { fontFamily: FONTS.sansBold, color: COLORS.ink },
-  primaryBtn: {
-    backgroundColor: COLORS.violet,
-    paddingVertical: 13,
-    paddingHorizontal: 28,
-    borderRadius: RADIUS.md,
-  },
-  primaryBtnText: { fontFamily: FONTS.sansBold, color: COLORS.paperRaised, fontSize: 15 },
+  link: { fontFamily: FONTS.sansSemi, fontSize: FONT_SIZE.sm, color: COLORS.violet },
 });

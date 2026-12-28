@@ -1,25 +1,40 @@
 import React, { useEffect, useRef } from "react";
 import { Animated, Easing } from "react-native";
 
-// React Native equivalent of Web AOS (duration: 700, once: true, ease-out-cubic)
+// React Native equivalent of Web AOS (duration: 700, ease-out-cubic).
+// - `visible`: animate only once it becomes true (scroll reveal)
+// - `trigger`: any changing value (e.g. screen focus count) replays the animation
 export default function FadeInView({
   children,
   visible = true,
+  trigger,
   delay = 0,
-  duration = 650,
-  direction = "up", // "up" | "left" | "none"
-  distance = 22,
+  duration = 700,
+  direction = "up", // "up" | "down" | "left" | "right" | "none"
+  distance = 24,
   style,
 }) {
+  const startOffset =
+    direction === "none" ? 0 : direction === "down" || direction === "right" ? -distance : distance;
+
   const opacity = useRef(new Animated.Value(0)).current;
-  const translate = useRef(new Animated.Value(direction === "none" ? 0 : distance)).current;
+  const translate = useRef(new Animated.Value(startOffset)).current;
+  const lastTrigger = useRef(undefined);
   const hasAnimated = useRef(false);
 
   useEffect(() => {
-    if (!visible || hasAnimated.current) return;
+    if (!visible) return;
+
+    const isReplay = trigger !== undefined && trigger !== lastTrigger.current;
+    if (hasAnimated.current && !isReplay) return;
+
+    lastTrigger.current = trigger;
     hasAnimated.current = true;
 
-    Animated.parallel([
+    opacity.setValue(0);
+    translate.setValue(startOffset);
+
+    const animation = Animated.parallel([
       Animated.timing(opacity, {
         toValue: 1,
         duration,
@@ -34,19 +49,17 @@ export default function FadeInView({
         easing: Easing.out(Easing.cubic),
         useNativeDriver: true,
       }),
-    ]).start();
-  }, [visible, delay, duration, opacity, translate]);
+    ]);
+    animation.start();
+    return () => animation.stop();
+  }, [visible, trigger, delay, duration, startOffset, opacity, translate]);
 
   const transform =
-    direction === "up"
+    direction === "up" || direction === "down"
       ? [{ translateY: translate }]
-      : direction === "left"
+      : direction === "left" || direction === "right"
       ? [{ translateX: translate }]
       : [];
 
-  return (
-    <Animated.View style={[style, { opacity, transform }]}>
-      {children}
-    </Animated.View>
-  );
+  return <Animated.View style={[style, { opacity, transform }]}>{children}</Animated.View>;
 }
