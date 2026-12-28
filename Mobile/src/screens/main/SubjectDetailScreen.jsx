@@ -2,63 +2,132 @@ import React, { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
-  FlatList,
+  RefreshControl,
+  ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   TouchableOpacity,
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { ArrowLeft, ChevronRight, FolderOpen, Plus, Trash2 } from "lucide-react-native";
+import { ArrowLeft, BookOpen, EllipsisVertical, Plus, Trash2 } from "lucide-react-native";
 import api from "../../api/axios";
-import { COLORS, FONTS, RADIUS, SPACING } from "../../constants/theme";
+import TopBar from "../../components/TopBar";
+import FadeInView from "../../components/FadeInView";
+import PressableScale from "../../components/PressableScale";
+import AddChapterModal from "../../components/AddChapterModal";
+import { useResponsive } from "../../utils/responsive";
+import { COLORS, FONTS, FONT_SIZE, RADIUS, SHADOWS, SPACING } from "../../constants/theme";
 
+const LIMIT = 6;
+
+// Matches Frontend ChapterCard.jsx
+function ChapterCardItem({ chapter, isClassSubject, onPress, onDelete }) {
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  return (
+    <TouchableOpacity style={styles.card} activeOpacity={0.85} onPress={onPress}>
+      <View style={styles.cardTop}>
+        <Text style={styles.cardTitle} numberOfLines={2}>
+          {chapter.title}
+        </Text>
+        {!isClassSubject ? (
+          <TouchableOpacity
+            onPress={() => setMenuOpen((v) => !v)}
+            style={styles.menuBtn}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+          >
+            <EllipsisVertical size={18} color={COLORS.inkSoft} />
+          </TouchableOpacity>
+        ) : null}
+      </View>
+
+      {menuOpen ? (
+        <View style={styles.popupMenu}>
+          <TouchableOpacity
+            style={styles.popupDelete}
+            onPress={() => {
+              setMenuOpen(false);
+              onDelete(chapter);
+            }}
+          >
+            <Trash2 size={14} color={COLORS.coral} />
+            <Text style={styles.popupDeleteText}>Delete</Text>
+          </TouchableOpacity>
+        </View>
+      ) : null}
+
+      <View style={styles.metaRow}>
+        <BookOpen size={15} color={COLORS.violet} />
+        <Text style={styles.metaText}>Chapter</Text>
+      </View>
+
+      <View style={styles.badge}>
+        <Text style={styles.badgeText}>{isClassSubject ? "Class Chapter" : "My Chapter"}</Text>
+      </View>
+    </TouchableOpacity>
+  );
+}
+
+// 1-to-1 match of Frontend/src/Pages/Dashboard/Student/StudentSubjectDetail.jsx
 export default function SubjectDetailScreen({ route, navigation }) {
-  const { subjectId, subjectTitle, isClassSubject = false } = route.params;
-  const [title, setTitle] = useState(subjectTitle || "Chapters");
-  const [chapters, setChapters] = useState([]);
-  const [newChapter, setNewChapter] = useState("");
-  const [loading, setLoading] = useState(true);
-  const [creating, setCreating] = useState(false);
+  const { subjectId, subjectTitle, isClassSubject: initialClassSub = false } = route.params;
+  const { horizontalPadding, maxContentWidth, isTablet } = useResponsive();
 
-  const loadChapters = useCallback(async () => {
-    try {
-      const [subRes, chapRes] = await Promise.allSettled([
-        api.get(`/api/subject/${subjectId}`),
-        api.get(`/api/chapter/getchapter/${subjectId}?page=1&limit=30`),
-      ]);
-      if (subRes.status === "fulfilled" && subRes.value.data?.subject?.title) {
-        setTitle(subRes.value.data.subject.title);
+  const [subjectInfo, setSubjectInfo] = useState(
+    subjectTitle ? { title: subjectTitle, classId: initialClassSub ? "class" : null } : null
+  );
+  const [chapters, setChapters] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [error, setError] = useState("");
+  const [modalOpen, setModalOpen] = useState(false);
+
+  const [currentPage, setCurrentPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+
+  const isClassSubject = Boolean(subjectInfo?.classId || initialClassSub);
+
+  const fetchData = useCallback(
+    async (page = currentPage) => {
+      try {
+        setError("");
+        const requests = [
+          api.get(`/api/chapter/getchapter/${subjectId}?page=${page}&limit=${LIMIT}`),
+        ];
+        if (!subjectInfo?._id) {
+          requests.push(api.get(`/api/subject/${subjectId}`));
+        }
+        const [chapRes, subRes] = await Promise.allSettled(requests);
+
+        if (subRes?.status === "fulfilled" && subRes.value.data?.subject) {
+          setSubjectInfo(subRes.value.data.subject);
+        }
+        if (chapRes.status === "fulfilled") {
+          setChapters(chapRes.value.data?.chapter || []);
+          setTotalPages(chapRes.value.data?.totalPages || 1);
+        } else {
+          setError(chapRes.reason?.response?.data?.message || "Failed to fetch chapters");
+        }
+      } finally {
+        setLoading(false);
+        setRefreshing(false);
       }
-      if (chapRes.status === "fulfilled") {
-        setChapters(chapRes.value.data?.chapter || []);
-      }
-    } catch (err) {
-      console.warn("Load chapters error:", err.message);
-    } finally {
-      setLoading(false);
-    }
-  }, [subjectId]);
+    },
+    [subjectId, currentPage, subjectInfo?._id]
+  );
 
   useEffect(() => {
-    loadChapters();
-  }, [loadChapters]);
+    setLoading(true);
+    fetchData(currentPage);
+  }, [currentPage, subjectId]);
 
-  const handleAddChapter = async () => {
-    if (!newChapter.trim()) return;
-    setCreating(true);
-    try {
-      await api.post(`/api/chapter/createChapter/${subjectId}`, {
-        title: newChapter.trim(),
-        subjectId,
-      });
-      setNewChapter("");
-      await loadChapters();
-    } catch (err) {
-      Alert.alert("Error", err.response?.data?.message || "Could not create chapter.");
-    } finally {
-      setCreating(false);
+  const handleChapterAdded = () => {
+    setModalOpen(false);
+    if (currentPage === 1) {
+      fetchData(1);
+    } else {
+      setCurrentPage(1);
     }
   };
 
@@ -71,7 +140,11 @@ export default function SubjectDetailScreen({ route, navigation }) {
         onPress: async () => {
           try {
             await api.delete(`/api/chapter/delete/${chapter._id}`);
-            setChapters((prev) => prev.filter((c) => c._id !== chapter._id));
+            if (chapters.length === 1 && currentPage > 1) {
+              setCurrentPage((p) => p - 1);
+            } else {
+              fetchData(currentPage);
+            }
           } catch (err) {
             Alert.alert("Error", err.response?.data?.message || "Delete failed.");
           }
@@ -82,135 +155,280 @@ export default function SubjectDetailScreen({ route, navigation }) {
 
   return (
     <SafeAreaView style={styles.safe} edges={["top"]}>
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backRow}>
-          <ArrowLeft size={16} color={COLORS.violet} />
-          <Text style={styles.backText}>Back to Subjects</Text>
-        </TouchableOpacity>
-        <Text style={styles.title}>{title} - Chapters</Text>
-        <Text style={styles.sub}>
-          {isClassSubject
-            ? "Course chapters and study materials from your instructor."
-            : "Chapters you've created and organized for this subject."}
-        </Text>
-      </View>
+      <TopBar navigation={navigation} activeRoute="Subjects" />
 
-      {!isClassSubject ? (
-        <View style={styles.addRow}>
-          <TextInput
-            style={styles.input}
-            placeholder="New chapter title..."
-            placeholderTextColor={COLORS.inkSoft}
-            value={newChapter}
-            onChangeText={setNewChapter}
+      <ScrollView
+        contentContainerStyle={[
+          styles.scrollContent,
+          {
+            paddingHorizontal: horizontalPadding,
+            maxWidth: maxContentWidth,
+            width: "100%",
+            alignSelf: "center",
+          },
+        ]}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={() => {
+              setRefreshing(true);
+              fetchData(currentPage);
+            }}
+            tintColor={COLORS.violet}
           />
-          <TouchableOpacity
-            style={[styles.addBtn, creating && { opacity: 0.7 }]}
-            onPress={handleAddChapter}
-            disabled={creating}
-          >
-            {creating ? (
-              <ActivityIndicator color={COLORS.paperRaised} size="small" />
-            ) : (
-              <Plus color={COLORS.paperRaised} size={20} />
-            )}
-          </TouchableOpacity>
-        </View>
-      ) : null}
+        }
+      >
+        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backRow}>
+          <ArrowLeft size={15} color={COLORS.violet} />
+          <Text style={styles.backText}>
+            {isClassSubject ? "Back to Class" : "Back to Subjects"}
+          </Text>
+        </TouchableOpacity>
 
-      {loading ? (
-        <ActivityIndicator color={COLORS.violet} style={{ marginTop: 32 }} />
-      ) : (
-        <FlatList
-          data={chapters}
-          keyExtractor={(item) => item._id}
-          contentContainerStyle={styles.list}
-          onRefresh={loadChapters}
-          refreshing={loading}
-          ListEmptyComponent={
-            <Text style={styles.emptyText}>No chapters yet. Add your first chapter above!</Text>
-          }
-          renderItem={({ item }) => (
+        <View style={[styles.headerRow, isTablet && styles.headerRowTablet]}>
+          <View style={isTablet && { flex: 1 }}>
+            <Text style={styles.title}>
+              {subjectInfo?.title ? `${subjectInfo.title} - Chapters` : "Chapters"}
+            </Text>
+            <Text style={styles.subtitle}>
+              {isClassSubject
+                ? "Course chapters and study materials uploaded by your instructor."
+                : "Chapters you've created and organized for this subject."}
+            </Text>
+          </View>
+          {!isClassSubject ? (
+            <PressableScale style={styles.addBtn} onPress={() => setModalOpen(true)}>
+              <Plus size={15} color={COLORS.paperRaised} />
+              <Text style={styles.addBtnText}>Add Chapter</Text>
+            </PressableScale>
+          ) : null}
+        </View>
+
+        {loading ? (
+          <ActivityIndicator color={COLORS.violet} style={{ marginVertical: 32 }} />
+        ) : error ? (
+          <Text style={styles.errorText}>{error}</Text>
+        ) : chapters.length === 0 ? (
+          <View style={styles.emptyCard}>
+            <Text style={styles.emptyText}>No chapters yet. Add your first chapter!</Text>
+          </View>
+        ) : (
+          <View style={[styles.grid, isTablet && styles.gridTablet]}>
+            {chapters.map((chapter, index) => (
+              <FadeInView
+                key={chapter._id}
+                delay={Math.min(index * 60, 240)}
+                distance={14}
+                style={isTablet ? styles.gridHalf : undefined}
+              >
+                <ChapterCardItem
+                  chapter={chapter}
+                  isClassSubject={isClassSubject}
+                  onPress={() =>
+                    navigation.navigate("ChapterDetail", {
+                      subjectId,
+                      chapterId: chapter._id,
+                      chapterTitle: chapter.title,
+                      isClassSubject,
+                    })
+                  }
+                  onDelete={handleDeleteChapter}
+                />
+              </FadeInView>
+            ))}
+          </View>
+        )}
+
+        {/* Pagination */}
+        {!loading && totalPages > 1 ? (
+          <View style={styles.paginationRow}>
             <TouchableOpacity
-              style={styles.card}
-              onPress={() =>
-                navigation.navigate("ChapterDetail", {
-                  subjectId,
-                  chapterId: item._id,
-                  chapterTitle: item.title,
-                  isClassSubject,
-                })
-              }
+              style={[styles.pageBtn, currentPage === 1 && styles.pageBtnDisabled]}
+              disabled={currentPage === 1}
+              onPress={() => setCurrentPage((p) => Math.max(p - 1, 1))}
             >
-              <View style={styles.iconBox}>
-                <FolderOpen size={18} color={COLORS.violet} />
-              </View>
-              <Text style={styles.cardTitle} numberOfLines={1}>
-                {item.title}
+              <Text style={[styles.pageBtnText, currentPage === 1 && styles.pageBtnTextDisabled]}>
+                Prev
               </Text>
-              {!isClassSubject ? (
-                <TouchableOpacity onPress={() => handleDeleteChapter(item)} style={styles.delBtn}>
-                  <Trash2 size={17} color={COLORS.danger} />
-                </TouchableOpacity>
-              ) : null}
-              <ChevronRight size={18} color={COLORS.inkSoft} />
             </TouchableOpacity>
-          )}
-        />
-      )}
+            {Array.from({ length: totalPages }, (_, i) => {
+              const pageNum = i + 1;
+              const isActive = currentPage === pageNum;
+              return (
+                <TouchableOpacity
+                  key={pageNum}
+                  style={[styles.pageNumBtn, isActive && styles.pageNumBtnActive]}
+                  onPress={() => setCurrentPage(pageNum)}
+                >
+                  <Text style={[styles.pageNumText, isActive && styles.pageNumTextActive]}>
+                    {pageNum}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+            <TouchableOpacity
+              style={[styles.pageBtn, currentPage === totalPages && styles.pageBtnDisabled]}
+              disabled={currentPage === totalPages}
+              onPress={() => setCurrentPage((p) => Math.min(p + 1, totalPages))}
+            >
+              <Text
+                style={[
+                  styles.pageBtnText,
+                  currentPage === totalPages && styles.pageBtnTextDisabled,
+                ]}
+              >
+                Next
+              </Text>
+            </TouchableOpacity>
+          </View>
+        ) : null}
+
+        {!isClassSubject ? (
+          <TouchableOpacity
+            style={styles.dashedBox}
+            onPress={() => setModalOpen(true)}
+            activeOpacity={0.8}
+          >
+            <View style={styles.dashedPlus}>
+              <Plus size={18} color={COLORS.paperRaised} />
+            </View>
+            <Text style={styles.dashedText}>Add a new Chapter</Text>
+          </TouchableOpacity>
+        ) : null}
+      </ScrollView>
+
+      <AddChapterModal
+        visible={modalOpen}
+        subjectId={subjectId}
+        onClose={() => setModalOpen(false)}
+        onChapterAdded={handleChapterAdded}
+      />
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: COLORS.paper },
-  header: { paddingHorizontal: SPACING.lg, paddingTop: SPACING.sm, paddingBottom: SPACING.sm },
-  backRow: { flexDirection: "row", alignItems: "center", gap: 6, marginBottom: 8 },
-  backText: { fontFamily: FONTS.sansBold, fontSize: 13, color: COLORS.violet },
-  title: { fontFamily: FONTS.display, fontSize: 22, color: COLORS.ink },
-  sub: { fontFamily: FONTS.sans, fontSize: 13, color: COLORS.inkSoft, marginTop: 3 },
-  addRow: { flexDirection: "row", paddingHorizontal: SPACING.lg, gap: 10, marginVertical: 10 },
-  input: {
-    flex: 1,
+  scrollContent: { paddingTop: SPACING.md, paddingBottom: 32 },
+  backRow: { flexDirection: "row", alignItems: "center", gap: 6, marginBottom: 12 },
+  backText: { fontFamily: FONTS.sansSemi, fontSize: 13, color: COLORS.violet },
+  headerRow: { gap: 12, marginBottom: 18 },
+  headerRowTablet: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  title: { fontFamily: FONTS.display, fontSize: 21, color: COLORS.ink },
+  subtitle: { fontFamily: FONTS.sans, fontSize: 13, color: COLORS.inkSoft, marginTop: 3, lineHeight: 19 },
+  addBtn: {
+    alignSelf: "flex-start",
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    backgroundColor: COLORS.violet,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderRadius: RADIUS.sm,
+    ...SHADOWS.xs,
+  },
+  addBtnText: { fontFamily: FONTS.sansSemi, fontSize: 13, color: COLORS.paperRaised },
+  errorText: { fontFamily: FONTS.sansMedium, fontSize: 13, color: COLORS.coral, marginTop: 12 },
+  emptyCard: {
+    backgroundColor: COLORS.paperRaised,
+    borderRadius: RADIUS.sm,
+    borderWidth: 1,
+    borderColor: COLORS.line,
+    padding: 20,
+    alignItems: "center",
+  },
+  emptyText: { fontFamily: FONTS.sans, fontSize: 13, color: COLORS.inkSoft },
+  grid: { gap: 12 },
+  gridTablet: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between" },
+  gridHalf: { width: "48.5%" },
+  card: {
+    backgroundColor: COLORS.paperRaised,
+    borderRadius: RADIUS.sm,
+    padding: 18,
+    borderWidth: 1,
+    borderColor: COLORS.line,
+    ...SHADOWS.xs,
+  },
+  cardTop: { flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between", gap: 8 },
+  cardTitle: { flex: 1, fontFamily: FONTS.display, fontSize: 16, color: COLORS.ink },
+  menuBtn: { padding: 4 },
+  popupMenu: {
+    position: "absolute",
+    right: 14,
+    top: 44,
     backgroundColor: COLORS.paperRaised,
     borderWidth: 1,
     borderColor: COLORS.line,
-    borderRadius: RADIUS.md,
-    paddingHorizontal: 14,
-    paddingVertical: 11,
-    fontFamily: FONTS.sans,
-    fontSize: 15,
-    color: COLORS.ink,
+    borderRadius: 10,
+    paddingVertical: 4,
+    paddingHorizontal: 6,
+    zIndex: 20,
+    ...SHADOWS.lg,
   },
-  addBtn: {
-    width: 46,
-    height: 46,
-    borderRadius: RADIUS.md,
+  popupDelete: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 10, paddingVertical: 8 },
+  popupDeleteText: { fontFamily: FONTS.sansSemi, fontSize: 13, color: COLORS.coral },
+  metaRow: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 10 },
+  metaText: { fontFamily: FONTS.sans, fontSize: 13, color: COLORS.inkSoft },
+  badge: {
+    alignSelf: "flex-start",
+    backgroundColor: COLORS.violetTint,
+    paddingHorizontal: 12,
+    paddingVertical: 4,
+    borderRadius: RADIUS.full,
+    marginTop: 10,
+  },
+  badgeText: { fontFamily: FONTS.sansBold, fontSize: 11, color: COLORS.violet },
+  paginationRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    marginTop: 22,
+    flexWrap: "wrap",
+  },
+  pageBtn: {
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 10,
+    backgroundColor: COLORS.paperRaised,
+    borderWidth: 1,
+    borderColor: COLORS.line,
+  },
+  pageBtnDisabled: { opacity: 0.45 },
+  pageBtnText: { fontFamily: FONTS.sansMedium, fontSize: FONT_SIZE.xs, color: COLORS.ink },
+  pageBtnTextDisabled: { color: COLORS.inkSoft },
+  pageNumBtn: {
+    width: 34,
+    height: 34,
+    borderRadius: 10,
+    backgroundColor: COLORS.paperRaised,
+    borderWidth: 1,
+    borderColor: COLORS.line,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  pageNumBtnActive: { backgroundColor: COLORS.violet, borderColor: COLORS.violet },
+  pageNumText: { fontFamily: FONTS.sansSemi, fontSize: FONT_SIZE.xs, color: COLORS.ink },
+  pageNumTextActive: { color: COLORS.paperRaised },
+  dashedBox: {
+    marginTop: 20,
+    borderWidth: 1.5,
+    borderStyle: "dashed",
+    borderColor: COLORS.line,
+    borderRadius: RADIUS.sm,
+    paddingVertical: 22,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    backgroundColor: "rgba(255, 255, 255, 0.45)",
+  },
+  dashedPlus: {
+    width: 36,
+    height: 36,
+    borderRadius: 10,
     backgroundColor: COLORS.violet,
     alignItems: "center",
     justifyContent: "center",
   },
-  list: { paddingHorizontal: SPACING.lg, paddingBottom: 24 },
-  emptyText: { fontFamily: FONTS.sans, textAlign: "center", color: COLORS.inkSoft, marginTop: 40, fontSize: 14 },
-  card: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: COLORS.paperRaised,
-    borderRadius: RADIUS.md,
-    padding: 14,
-    borderWidth: 1,
-    borderColor: COLORS.line,
-    marginBottom: 10,
-    gap: 12,
-  },
-  iconBox: {
-    width: 38,
-    height: 38,
-    borderRadius: 10,
-    backgroundColor: COLORS.violetTint,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  cardTitle: { flex: 1, fontFamily: FONTS.sansBold, fontSize: 15, color: COLORS.ink },
-  delBtn: { padding: 6 },
+  dashedText: { fontFamily: FONTS.sansSemi, fontSize: 13, color: COLORS.inkSoft },
 });
