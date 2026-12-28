@@ -1,5 +1,5 @@
 import Navbar from './Components/common/Navbar'
-import { BrowserRouter, Routes, Route } from 'react-router-dom'
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import Home from './Pages/Home'
 import Login from './Pages/Login'
 import SignUp from './Pages/SignUp'
@@ -48,6 +48,14 @@ import Admin from './Pages/Dashboard/Admin/Admin'
 import AdminLayOut from './Components/dashboard/admin/AdminLayOut'
 import AOS from 'aos';
 
+const NormalizePath = () => {
+  const { pathname, search, hash } = useLocation()
+  if (pathname.includes('//')) {
+    return <Navigate to={`${pathname.replace(/\/{2,}/g, '/')}${search}${hash}`} replace />
+  }
+  return null
+}
+
 const App = () => {
   useEffect(() => {
     AOS.init({
@@ -60,6 +68,7 @@ const App = () => {
     <>
 
       <BrowserRouter>
+        <NormalizePath />
         <ScrollToHash />
         <Routes>
           <Route path='/' element={<Home />} />

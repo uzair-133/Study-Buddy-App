@@ -38,7 +38,8 @@ const SignUp = async (req, res) => {
             verificationToken
         })
 
-        const verificationLink = `${process.env.FRONTEND_URL}/verify-email/${verificationToken}`
+        const frontendUrl = (process.env.FRONTEND_URL || '').trim().replace(/\/+$/, '');
+        const verificationLink = `${frontendUrl}/verify-email/${verificationToken}`
         try {
             await sendVerificationEmail(rawEmail, verificationLink)
         } catch (emailErr) {
@@ -101,7 +102,8 @@ const forgetPassword = async (req, res) => {
         user.resetPasswordExpires = Date.now() + 15 * 60 * 1000
         await user.save()
 
-        const resetLink = `${process.env.FRONTEND_URL}/reset-password/${resetToken}`
+        const frontendUrl = (process.env.FRONTEND_URL || '').trim().replace(/\/+$/, '');
+        const resetLink = `${frontendUrl}/reset-password/${resetToken}`
         await resetPasswordEmail(user.email, resetLink)
         res.json({ message: "Password reset link sent to your email" })
 

@@ -1,5 +1,6 @@
 const userModel = require("../models/userModel");
 const { uploadFile } = require("../services/storage.service");
+const { isValidObjectId } = require("../utils/accessControl");
 
 // 1. Profile Picture Update Controller
 const updateProfile = async (req, res) => {
@@ -36,15 +37,34 @@ const updateProfile = async (req, res) => {
   }
 };
 
-// 2. Delete User Controller
+// 2. Delete User Controller (User can delete own account, or Admin can delete any)
 const deleteUser = async (req, res) => {
   try {
-    const deletedUser = await userModel.findByIdAndDelete(req.params.id).lean()
+    const targetId = req.params.id;
+    if (!isValidObjectId(targetId)) {
+      return res.status(400).json({ message: "Invalid user ID" });
+    }
+
+    const requesterId = String(req.user.id || req.user._id);
+    if (requesterId !== String(targetId) && req.user.role !== "admin") {
+      return res.status(403).json({ message: "You can only delete your own account" });
+    }
+
+    const deletedUser = await userModel.findByIdAndDelete(targetId).select("-password").lean();
+    if (!deletedUser) {
+      return res.status(404).json({ message: "User not found" });
+    }
+
     res.status(200).json({
-      message: "User deleted successfully",
-      user: deletedUser,
+      message: "Account deleted successfully",
+      user: {
+        id: deletedUser._id,
+        name: deletedUser.name,
+        email: deletedUser.email,
+      },
     });
   } catch (err) {
+    console.error("Delete User Error:", err);
     res.status(500).json({ message: "Internal server error" });
   }
 };

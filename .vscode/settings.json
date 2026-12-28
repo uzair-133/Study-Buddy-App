@@ -2,5 +2,5 @@
   "editor.inlineSuggest.enabled": false,
   "editor.formatOnType": false,
   "editor.formatOnSave": true,
-  "files.autoSave": "onFocusChange"
+  "files.autoSave": "off"
 }
