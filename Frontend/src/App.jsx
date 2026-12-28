@@ -11,6 +11,7 @@ import VerifyEmail from './Pages/VerifyEmail'
 import CheckYourEmail from './Components/CheckYourEmail'
 import Forgot from './Pages/Forget'
 import ResetPassword from './Pages/ResetPassword'
+import PrivacyPolicy from './Pages/PrivacyPolicy'
 import ProtectedRoutes from '../src/Routes/ProtectedRoutes'
 
 
@@ -69,6 +70,7 @@ const App = () => {
           <Route path="/check-your-email" element={<CheckYourEmail />} />
           <Route path="/forgot-password" element={<Forgot />} />
           <Route path="/reset-password/:token" element={<ResetPassword />} />
+          <Route path="/privacy-policy" element={<PrivacyPolicy />} />
 
           {/* Student DashBoard Routes */}
           <Route path='/student' element={
