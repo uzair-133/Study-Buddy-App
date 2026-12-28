@@ -3,10 +3,11 @@ import { ActivityIndicator, View } from "react-native";
 import { NavigationContainer } from "@react-navigation/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
-import { BookOpen, CalendarCheck, Home, Sparkles, User, Users } from "lucide-react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { BookOpen, CalendarCheck, Home, Sparkles } from "lucide-react-native";
 
 import { useAuth } from "../context/AuthContext";
-import { COLORS, FONTS } from "../constants/theme";
+import { COLORS, FONTS, SHADOWS } from "../constants/theme";
 
 import LandingScreen from "../screens/auth/LandingScreen";
 import LoginScreen from "../screens/auth/LoginScreen";
@@ -38,51 +39,81 @@ function SubjectsStack() {
 }
 
 function MainTabs() {
+  const insets = useSafeAreaInsets();
+  const bottomInset = Math.max(insets.bottom, 14);
+
   return (
     <Tab.Navigator
       screenOptions={{
         headerShown: false,
         tabBarActiveTintColor: COLORS.violet,
         tabBarInactiveTintColor: COLORS.inkSoft,
-        tabBarLabelStyle: { fontFamily: FONTS.sansSemi, fontSize: 10 },
+        tabBarLabelStyle: {
+          fontFamily: FONTS.sansSemi,
+          fontSize: 11,
+          marginTop: 2,
+        },
         tabBarStyle: {
           backgroundColor: COLORS.paperRaised,
+          borderTopWidth: 1,
           borderTopColor: COLORS.line,
-          height: 62,
-          paddingBottom: 8,
-          paddingTop: 6,
+          height: 60 + bottomInset,
+          paddingTop: 8,
+          paddingBottom: bottomInset + 4,
+          paddingHorizontal: 8,
+          ...SHADOWS.sm,
         },
       }}
     >
       <Tab.Screen
         name="Home"
         component={DashboardScreen}
-        options={{ tabBarIcon: ({ color, size }) => <Home color={color} size={size} /> }}
+        options={{
+          tabBarLabel: "Dashboard",
+          tabBarIcon: ({ color }) => <Home color={color} size={21} />,
+        }}
       />
       <Tab.Screen
         name="Subjects"
         component={SubjectsStack}
-        options={{ tabBarIcon: ({ color, size }) => <BookOpen color={color} size={size} /> }}
-      />
-      <Tab.Screen
-        name="Classes"
-        component={ClassesScreen}
-        options={{ tabBarIcon: ({ color, size }) => <Users color={color} size={size} /> }}
+        options={{
+          tabBarLabel: "Subjects",
+          tabBarIcon: ({ color }) => <BookOpen color={color} size={21} />,
+        }}
       />
       <Tab.Screen
         name="AI Quiz"
         component={QuizScreen}
-        options={{ tabBarIcon: ({ color, size }) => <Sparkles color={color} size={size} /> }}
+        options={{
+          tabBarLabel: "AI Quiz",
+          tabBarIcon: ({ color }) => <Sparkles color={color} size={21} />,
+        }}
       />
       <Tab.Screen
         name="Planner"
         component={PlannerScreen}
-        options={{ tabBarIcon: ({ color, size }) => <CalendarCheck color={color} size={size} /> }}
+        options={{
+          tabBarLabel: "Planner",
+          tabBarIcon: ({ color }) => <CalendarCheck color={color} size={21} />,
+        }}
+      />
+
+      {/* Hidden from bottom bar, accessible via Sidebar Drawer */}
+      <Tab.Screen
+        name="Classes"
+        component={ClassesScreen}
+        options={{
+          tabBarButton: () => null,
+          tabBarItemStyle: { display: "none" },
+        }}
       />
       <Tab.Screen
         name="Profile"
         component={ProfileScreen}
-        options={{ tabBarIcon: ({ color, size }) => <User color={color} size={size} /> }}
+        options={{
+          tabBarButton: () => null,
+          tabBarItemStyle: { display: "none" },
+        }}
       />
     </Tab.Navigator>
   );
