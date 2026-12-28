@@ -1,5 +1,5 @@
 import React from "react";
-import { ActivityIndicator, View } from "react-native";
+import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { NavigationContainer } from "@react-navigation/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BookOpen, CalendarCheck, Home, Sparkles } from "lucide-react-native";
 
 import { useAuth } from "../context/AuthContext";
-import { COLORS, FONTS, SHADOWS } from "../constants/theme";
+import { COLORS, FONTS, RADIUS, SHADOWS } from "../constants/theme";
 
 import LandingScreen from "../screens/auth/LandingScreen";
 import LoginScreen from "../screens/auth/LoginScreen";
@@ -28,6 +28,73 @@ const AuthStack = createNativeStackNavigator();
 const SubjectsStackNav = createNativeStackNavigator();
 const Tab = createBottomTabNavigator();
 
+const VISIBLE_TABS = [
+  { name: "Home", label: "Dashboard", icon: Home },
+  { name: "Subjects", label: "Subjects", icon: BookOpen },
+  { name: "AI Quiz", label: "AI Quiz", icon: Sparkles },
+  { name: "Planner", label: "Planner", icon: CalendarCheck },
+];
+
+// Custom bottom tab bar: auto-adapts to Android 3-button nav, gesture bar, and iOS home indicator without clipping text
+function CustomTabBar({ state, navigation }) {
+  const insets = useSafeAreaInsets();
+  const activeRouteName = state.routes[state.index]?.name;
+
+  return (
+    <View
+      style={[
+        styles.tabBarWrap,
+        {
+          paddingBottom: insets.bottom > 0 ? insets.bottom + 6 : 12,
+        },
+      ]}
+    >
+      <View style={styles.tabRow}>
+        {VISIBLE_TABS.map((tab) => {
+          const Icon = tab.icon;
+          const isFocused = activeRouteName === tab.name;
+
+          const onPress = () => {
+            const event = navigation.emit({
+              type: "tabPress",
+              target: state.routes.find((r) => r.name === tab.name)?.key,
+              canPreventDefault: true,
+            });
+            if (!isFocused && !event.defaultPrevented) {
+              navigation.navigate(tab.name);
+            }
+          };
+
+          return (
+            <TouchableOpacity
+              key={tab.name}
+              style={styles.tabItem}
+              onPress={onPress}
+              activeOpacity={0.75}
+              accessibilityRole="button"
+              accessibilityState={isFocused ? { selected: true } : {}}
+            >
+              <View style={[styles.iconPill, isFocused && styles.iconPillActive]}>
+                <Icon
+                  size={20}
+                  color={isFocused ? COLORS.violet : COLORS.inkSoft}
+                  strokeWidth={isFocused ? 2.2 : 1.9}
+                />
+              </View>
+              <Text
+                style={[styles.tabLabel, isFocused && styles.tabLabelActive]}
+                numberOfLines={1}
+              >
+                {tab.label}
+              </Text>
+            </TouchableOpacity>
+          );
+        })}
+      </View>
+    </View>
+  );
+}
+
 function SubjectsStack() {
   return (
     <SubjectsStackNav.Navigator screenOptions={{ headerShown: false }}>
@@ -39,82 +106,18 @@ function SubjectsStack() {
 }
 
 function MainTabs() {
-  const insets = useSafeAreaInsets();
-  const bottomInset = Math.max(insets.bottom, 14);
-
   return (
     <Tab.Navigator
-      screenOptions={{
-        headerShown: false,
-        tabBarActiveTintColor: COLORS.violet,
-        tabBarInactiveTintColor: COLORS.inkSoft,
-        tabBarLabelStyle: {
-          fontFamily: FONTS.sansSemi,
-          fontSize: 11,
-          marginTop: 2,
-        },
-        tabBarStyle: {
-          backgroundColor: COLORS.paperRaised,
-          borderTopWidth: 1,
-          borderTopColor: COLORS.line,
-          height: 60 + bottomInset,
-          paddingTop: 8,
-          paddingBottom: bottomInset + 4,
-          paddingHorizontal: 8,
-          ...SHADOWS.sm,
-        },
-      }}
+      screenOptions={{ headerShown: false }}
+      tabBar={(props) => <CustomTabBar {...props} />}
     >
-      <Tab.Screen
-        name="Home"
-        component={DashboardScreen}
-        options={{
-          tabBarLabel: "Dashboard",
-          tabBarIcon: ({ color }) => <Home color={color} size={21} />,
-        }}
-      />
-      <Tab.Screen
-        name="Subjects"
-        component={SubjectsStack}
-        options={{
-          tabBarLabel: "Subjects",
-          tabBarIcon: ({ color }) => <BookOpen color={color} size={21} />,
-        }}
-      />
-      <Tab.Screen
-        name="AI Quiz"
-        component={QuizScreen}
-        options={{
-          tabBarLabel: "AI Quiz",
-          tabBarIcon: ({ color }) => <Sparkles color={color} size={21} />,
-        }}
-      />
-      <Tab.Screen
-        name="Planner"
-        component={PlannerScreen}
-        options={{
-          tabBarLabel: "Planner",
-          tabBarIcon: ({ color }) => <CalendarCheck color={color} size={21} />,
-        }}
-      />
-
-      {/* Hidden from bottom bar, accessible via Sidebar Drawer */}
-      <Tab.Screen
-        name="Classes"
-        component={ClassesScreen}
-        options={{
-          tabBarButton: () => null,
-          tabBarItemStyle: { display: "none" },
-        }}
-      />
-      <Tab.Screen
-        name="Profile"
-        component={ProfileScreen}
-        options={{
-          tabBarButton: () => null,
-          tabBarItemStyle: { display: "none" },
-        }}
-      />
+      <Tab.Screen name="Home" component={DashboardScreen} />
+      <Tab.Screen name="Subjects" component={SubjectsStack} />
+      <Tab.Screen name="AI Quiz" component={QuizScreen} />
+      <Tab.Screen name="Planner" component={PlannerScreen} />
+      {/* Accessible via Sidebar Drawer */}
+      <Tab.Screen name="Classes" component={ClassesScreen} />
+      <Tab.Screen name="Profile" component={ProfileScreen} />
     </Tab.Navigator>
   );
 }
@@ -124,7 +127,7 @@ export default function AppNavigator() {
 
   if (loading) {
     return (
-      <View style={{ flex: 1, justifyContent: "center", alignItems: "center", backgroundColor: COLORS.paper }}>
+      <View style={styles.loader}>
         <ActivityIndicator size="large" color={COLORS.violet} />
       </View>
     );
@@ -146,3 +149,51 @@ export default function AppNavigator() {
     </NavigationContainer>
   );
 }
+
+const styles = StyleSheet.create({
+  loader: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+    backgroundColor: COLORS.paper,
+  },
+  tabBarWrap: {
+    backgroundColor: COLORS.paperRaised,
+    borderTopWidth: 1,
+    borderTopColor: COLORS.line,
+    paddingTop: 8,
+    paddingHorizontal: 8,
+    ...SHADOWS.sm,
+  },
+  tabRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-around",
+  },
+  tabItem: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingVertical: 2,
+  },
+  iconPill: {
+    paddingHorizontal: 14,
+    paddingVertical: 5,
+    borderRadius: RADIUS.full,
+    marginBottom: 3,
+  },
+  iconPillActive: {
+    backgroundColor: COLORS.violetTint,
+  },
+  tabLabel: {
+    fontFamily: FONTS.sansMedium,
+    fontSize: 11,
+    lineHeight: 15,
+    includeFontPadding: false,
+    color: COLORS.inkSoft,
+  },
+  tabLabelActive: {
+    fontFamily: FONTS.sansBold,
+    color: COLORS.violet,
+  },
+});
