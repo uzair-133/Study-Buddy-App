@@ -11,7 +11,7 @@ export default function FadeInView({
   delay = 0,
   duration = 700,
   direction = "up", // "up" | "down" | "left" | "right" | "none"
-  distance = 24,
+  distance = 34,
   style,
 }) {
   const startOffset =
@@ -34,7 +34,7 @@ export default function FadeInView({
     opacity.setValue(0);
     translate.setValue(startOffset);
 
-    const animation = Animated.parallel([
+    Animated.parallel([
       Animated.timing(opacity, {
         toValue: 1,
         duration,
@@ -49,9 +49,7 @@ export default function FadeInView({
         easing: Easing.out(Easing.cubic),
         useNativeDriver: true,
       }),
-    ]);
-    animation.start();
-    return () => animation.stop();
+    ]).start();
   }, [visible, trigger, delay, duration, startOffset, opacity, translate]);
 
   const transform =

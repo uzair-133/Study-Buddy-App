@@ -96,118 +96,106 @@ export default function SignUpScreen({ navigation }) {
           showsVerticalScrollIndicator={false}
         >
           <View style={[styles.main, { maxWidth: 440 + horizontalPadding * 2, paddingHorizontal: horizontalPadding }]}>
-            <FadeInView trigger={replay}>
+            <FadeInView trigger={replay} duration={700} distance={34}>
               <Text style={styles.brand}>StowRack Study</Text>
-            </FadeInView>
 
-            <FadeInView trigger={replay} delay={120}>
               <View style={styles.card}>
                 <Text style={styles.heading}>Create your account</Text>
                 <Text style={styles.subheading}>Get started — it only takes a minute.</Text>
 
                 <View style={[styles.form, { gap: 14 }]}>
                   {/* Role toggle with sliding pill */}
-                  <FadeInView trigger={replay} delay={200} distance={14}>
-                    <View style={styles.roleTrack} onLayout={(e) => setTrackWidth(e.nativeEvent.layout.width)}>
-                      {pillWidth > 0 ? (
-                        <Animated.View
-                          pointerEvents="none"
-                          style={[
-                            styles.roleBtnActive,
-                            {
-                              position: "absolute",
-                              top: 4,
-                              bottom: 4,
-                              left: 4,
-                              width: pillWidth,
-                              borderRadius: 8,
-                              transform: [
-                                {
-                                  translateX: pillX.interpolate({
-                                    inputRange: [0, 1],
-                                    outputRange: [0, pillWidth],
-                                  }),
-                                },
-                              ],
-                            },
-                          ]}
-                        />
-                      ) : null}
-                      {[
-                        { key: "student", label: "I am Student" },
-                        { key: "teacher", label: "I am Teacher" },
-                      ].map((item) => (
-                        <TouchableOpacity
-                          key={item.key}
-                          style={styles.roleBtn}
-                          onPress={() => setRole(item.key)}
-                          activeOpacity={0.8}
-                        >
-                          <Text style={[styles.roleText, role === item.key && styles.roleTextActive]}>
-                            {item.label}
-                          </Text>
-                        </TouchableOpacity>
-                      ))}
-                    </View>
-                  </FadeInView>
+                  <View style={styles.roleTrack} onLayout={(e) => setTrackWidth(e.nativeEvent.layout.width)}>
+                    {pillWidth > 0 ? (
+                      <Animated.View
+                        pointerEvents="none"
+                        style={[
+                          styles.roleBtnActive,
+                          {
+                            position: "absolute",
+                            top: 4,
+                            bottom: 4,
+                            left: 4,
+                            width: pillWidth,
+                            borderRadius: 8,
+                            transform: [
+                              {
+                                translateX: pillX.interpolate({
+                                  inputRange: [0, 1],
+                                  outputRange: [0, pillWidth],
+                                }),
+                              },
+                            ],
+                          },
+                        ]}
+                      />
+                    ) : null}
+                    {[
+                      { key: "student", label: "I am Student" },
+                      { key: "teacher", label: "I am Teacher" },
+                    ].map((item) => (
+                      <TouchableOpacity
+                        key={item.key}
+                        style={styles.roleBtn}
+                        onPress={() => setRole(item.key)}
+                        activeOpacity={0.8}
+                      >
+                        <Text style={[styles.roleText, role === item.key && styles.roleTextActive]}>
+                          {item.label}
+                        </Text>
+                      </TouchableOpacity>
+                    ))}
+                  </View>
 
-                  <FadeInView trigger={replay} delay={260} distance={14}>
-                    <FormInput label="Full Name" placeholder="Enter your name" value={name} onChangeText={setName} />
-                  </FadeInView>
+                  <FormInput label="Full Name" placeholder="Enter your name" value={name} onChangeText={setName} />
 
-                  <FadeInView trigger={replay} delay={320} distance={14}>
-                    <FormInput
-                      label="Email"
-                      placeholder="you@example.com"
-                      autoCapitalize="none"
-                      keyboardType="email-address"
-                      value={email}
-                      onChangeText={setEmail}
-                    />
-                  </FadeInView>
+                  <FormInput
+                    label="Email"
+                    placeholder="you@example.com"
+                    autoCapitalize="none"
+                    keyboardType="email-address"
+                    value={email}
+                    onChangeText={setEmail}
+                  />
 
-                  <FadeInView trigger={replay} delay={380} distance={14}>
-                    <FormInput
-                      label="Password"
-                      placeholder="At least 6 characters"
-                      secureTextEntry={!showPassword}
-                      value={password}
-                      onChangeText={setPassword}
-                      rightAccessory={
-                        <TouchableOpacity
-                          onPress={() => setShowPassword((v) => !v)}
-                          style={styles.eyeBtn}
-                          accessibilityLabel="Toggle password visibility"
-                        >
-                          {showPassword ? (
-                            <EyeOff size={18} color={COLORS.inkSoft} />
-                          ) : (
-                            <Eye size={18} color={COLORS.inkSoft} />
-                          )}
-                        </TouchableOpacity>
-                      }
-                    />
-                  </FadeInView>
+                  <FormInput
+                    label="Password"
+                    placeholder="At least 6 characters"
+                    secureTextEntry={!showPassword}
+                    value={password}
+                    onChangeText={setPassword}
+                    rightAccessory={
+                      <TouchableOpacity
+                        onPress={() => setShowPassword((v) => !v)}
+                        style={styles.eyeBtn}
+                        accessibilityLabel="Toggle password visibility"
+                      >
+                        {showPassword ? (
+                          <EyeOff size={18} color={COLORS.inkSoft} />
+                        ) : (
+                          <Eye size={18} color={COLORS.inkSoft} />
+                        )}
+                      </TouchableOpacity>
+                    }
+                  />
 
-                  <FadeInView trigger={replay} delay={440} distance={14}>
-                    <FormInput
-                      label="Confirm Password"
-                      placeholder="Re-enter password"
-                      secureTextEntry={!showPassword}
-                      value={confirmPassword}
-                      onChangeText={setConfirmPassword}
-                    />
-                  </FadeInView>
+                  <FormInput
+                    label="Confirm Password"
+                    placeholder="Re-enter password"
+                    secureTextEntry={!showPassword}
+                    value={confirmPassword}
+                    onChangeText={setConfirmPassword}
+                  />
 
                   {error ? (
-                    <FadeInView trigger={error} duration={300} distance={8}>
+                    <FadeInView trigger={error} duration={260} distance={8}>
                       <View style={styles.errorBox}>
                         <Text style={styles.errorText}>{error}</Text>
                       </View>
                     </FadeInView>
                   ) : null}
 
-                  <FadeInView trigger={replay} delay={500} distance={14} style={{ marginTop: 4 }}>
+                  <View style={{ marginTop: 4 }}>
                     <PressableScale style={styles.primaryBtn} onPress={handleSignUp} disabled={submitting}>
                       {submitting ? (
                         <>
@@ -218,7 +206,7 @@ export default function SignUpScreen({ navigation }) {
                         <Text style={styles.primaryBtnText}>Sign Up</Text>
                       )}
                     </PressableScale>
-                  </FadeInView>
+                  </View>
 
                   <View style={styles.switchRow}>
                     <Text style={styles.switchText}>Already have an account?</Text>
@@ -231,9 +219,7 @@ export default function SignUpScreen({ navigation }) {
             </FadeInView>
           </View>
 
-          <FadeInView trigger={replay} delay={560}>
-            <SiteFooter navigation={navigation} />
-          </FadeInView>
+          <SiteFooter navigation={navigation} />
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>

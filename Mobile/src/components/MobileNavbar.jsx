@@ -1,14 +1,16 @@
 import React, { useState } from "react";
 import { Pressable, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { BookOpen, Menu, X } from "lucide-react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { COLORS, FONTS, FONT_SIZE, RADIUS, SHADOWS } from "../constants/theme";
 import { useResponsive } from "../utils/responsive";
 import FadeInView from "./FadeInView";
 
-// Matches Frontend/src/Components/common/Navbar.jsx with cross-screen ScrollToHash support
+// Matches Frontend/src/Components/common/Navbar.jsx floating sticky overlay
 export default function MobileNavbar({ navigation, onScrollToSection, onLogoPress }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const { horizontalPadding, maxContentWidth, isTablet } = useResponsive();
+  const insets = useSafeAreaInsets();
 
   const handleSectionPress = (sectionKey) => {
     setMenuOpen(false);
@@ -36,9 +38,11 @@ export default function MobileNavbar({ navigation, onScrollToSection, onLogoPres
 
   return (
     <View
+      pointerEvents="box-none"
       style={[
         styles.headerWrap,
         {
+          top: insets.top + 10,
           paddingHorizontal: horizontalPadding,
           maxWidth: maxContentWidth,
         },
@@ -113,16 +117,17 @@ export default function MobileNavbar({ navigation, onScrollToSection, onLogoPres
 
 const styles = StyleSheet.create({
   headerWrap: {
-    width: "100%",
+    position: "absolute",
+    left: 0,
+    right: 0,
     alignSelf: "center",
-    marginTop: 12,
     zIndex: 50,
   },
   navBar: {
-    height: 62,
+    height: 60,
     paddingHorizontal: 18,
     borderRadius: RADIUS.md,
-    backgroundColor: COLORS.whiteNav,
+    backgroundColor: "rgba(255, 255, 255, 0.92)",
     borderWidth: 1,
     borderColor: COLORS.line,
     flexDirection: "row",
@@ -140,7 +145,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     ...SHADOWS.xs,
   },
-  logoText: { fontFamily: FONTS.display, fontSize: FONT_SIZE.xl, color: COLORS.ink },
+  logoText: { fontFamily: FONTS.display, fontSize: 19, color: COLORS.ink },
   menuBtn: { padding: 8, borderRadius: RADIUS.sm },
   tabletNav: { flexDirection: "row", alignItems: "center", gap: 18 },
   tabletLink: { fontFamily: FONTS.sansSemi, fontSize: FONT_SIZE.sm, color: COLORS.inkSoft },

@@ -86,10 +86,16 @@ export default function LandingScreen({ navigation, route }) {
     useResponsive();
 
   const [sectionY, setSectionY] = useState({
-    problem: 500,
-    features: 900,
-    how: 1500,
-    cta: 2000,
+    problem: null,
+    features: null,
+    how: null,
+    cta: null,
+  });
+  const [revealed, setRevealed] = useState({
+    problem: true,
+    features: false,
+    how: false,
+    cta: false,
   });
   const [scrollBottom, setScrollBottom] = useState(height);
   const currentScrollY = useRef(0);
@@ -131,7 +137,7 @@ export default function LandingScreen({ navigation, route }) {
     };
   }, [typeOpacity, cursorOpacity]);
 
-  // Smooth 650ms cubic-eased scroll (replaces snappy native scrollTo)
+  // Smooth 850ms cubic-eased scroll (matches video 0:01 -> 0:02 glide)
   const smoothScrollTo = useCallback(
     (targetY) => {
       const clampedTarget = Math.max(targetY, 0);
@@ -142,7 +148,7 @@ export default function LandingScreen({ navigation, route }) {
       });
       Animated.timing(scrollAnim, {
         toValue: clampedTarget,
-        duration: 650,
+        duration: 850,
         easing: Easing.inOut(Easing.cubic),
         useNativeDriver: false,
       }).start(() => {
@@ -157,7 +163,7 @@ export default function LandingScreen({ navigation, route }) {
     (key) => {
       const targetY = sectionY[key];
       if (typeof targetY === "number") {
-        smoothScrollTo(targetY - 16);
+        smoothScrollTo(targetY - 76);
       }
     },
     [sectionY, smoothScrollTo]
@@ -182,7 +188,22 @@ export default function LandingScreen({ navigation, route }) {
     }
   };
 
-  const isVisible = (key) => scrollBottom >= sectionY[key] - 60;
+  // Once a section enters the viewport, latch it visible permanently (never flickers back to hidden)
+  useEffect(() => {
+    setRevealed((prev) => {
+      let changed = false;
+      const next = { ...prev };
+      for (const key of ["problem", "features", "how", "cta"]) {
+        if (!next[key] && typeof sectionY[key] === "number" && scrollBottom >= sectionY[key] - 80) {
+          next[key] = true;
+          changed = true;
+        }
+      }
+      return changed ? next : prev;
+    });
+  }, [scrollBottom, sectionY]);
+
+  const isVisible = (key) => Boolean(revealed[key]);
   const containerStyle = {
     width: "100%",
     maxWidth: maxContentWidth,
@@ -224,8 +245,8 @@ export default function LandingScreen({ navigation, route }) {
               style={[
                 styles.heroTitle,
                 {
-                  fontSize: scaleFont(isTablet ? 44 : 36),
-                  lineHeight: Math.round(scaleFont(isTablet ? 44 : 36) * 1.16),
+                  fontSize: isTablet ? 44 : isSmallPhone ? 30 : 34,
+                  lineHeight: isTablet ? 51 : isSmallPhone ? 36 : 40,
                 },
               ]}
             >
@@ -476,10 +497,10 @@ export default function LandingScreen({ navigation, route }) {
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: COLORS.paper },
   scroll: { flex: 1 },
-  scrollContent: { paddingBottom: 16, overflow: "hidden" },
+  scrollContent: { paddingTop: 74, paddingBottom: 16, overflow: "hidden" },
 
   // Hero
-  hero: { paddingTop: 36 },
+  hero: { paddingTop: 28 },
   heroGlowViolet: {
     position: "absolute",
     top: -40,
@@ -520,8 +541,8 @@ const styles = StyleSheet.create({
   heroPara: {
     paddingTop: 14,
     fontFamily: FONTS.sans,
-    fontSize: FONT_SIZE.sm,
-    lineHeight: 23,
+    fontSize: 14,
+    lineHeight: 22,
     color: COLORS.inkSoft,
   },
   heroBtnRow: {
@@ -691,8 +712,8 @@ const styles = StyleSheet.create({
     paddingTop: 10,
     paddingBottom: 2,
     fontFamily: FONTS.sans,
-    fontSize: FONT_SIZE.sm,
-    lineHeight: 22,
+    fontSize: 13.5,
+    lineHeight: 21,
     color: COLORS.inkSoft,
   },
   stepCircle: {

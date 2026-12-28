@@ -39,7 +39,7 @@ export default function CheckYourEmailScreen({ route, navigation }) {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: COLORS.paper },
-  container: { flexGrow: 1, justifyContent: "center", paddingVertical: 24 },
+  container: { flexGrow: 1, justifyContent: "center", paddingTop: 84, paddingBottom: 24 },
   wrap: { width: "100%", maxWidth: 448, alignSelf: "center" },
   card: {
     backgroundColor: COLORS.paperRaised,

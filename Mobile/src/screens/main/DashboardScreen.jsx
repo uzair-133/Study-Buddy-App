@@ -479,8 +479,8 @@ const styles = StyleSheet.create({
   searchItem: { flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 8, paddingHorizontal: 4 },
   searchItemText: { flex: 1, fontFamily: FONTS.sansSemi, fontSize: 13, color: COLORS.ink },
   welcomeBlock: { marginBottom: 18 },
-  dashTitle: { fontFamily: FONTS.display, fontSize: 22, color: COLORS.ink },
-  welcomeName: { fontFamily: FONTS.sansSemi, fontSize: 17, color: COLORS.violet, marginTop: 3 },
+  dashTitle: { fontFamily: FONTS.display, fontSize: 20, color: COLORS.ink },
+  welcomeName: { fontFamily: FONTS.sansSemi, fontSize: 15, color: COLORS.violet, marginTop: 3 },
   welcomeSub: { fontFamily: FONTS.sans, fontSize: 12, color: COLORS.inkSoft, marginTop: 2 },
   statsGrid: {
     flexDirection: "row",
@@ -501,7 +501,7 @@ const styles = StyleSheet.create({
     gap: 8,
     ...SHADOWS.xs,
   },
-  statNum: { fontFamily: FONTS.display, fontSize: 22, color: COLORS.ink },
+  statNum: { fontFamily: FONTS.display, fontSize: 20, color: COLORS.ink },
   statLabel: { fontFamily: FONTS.sans, fontSize: 12, color: COLORS.inkSoft, marginTop: 2 },
   statIconBox: {
     width: 38,
@@ -516,7 +516,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     marginBottom: 12,
   },
-  sectionTitle: { fontFamily: FONTS.display, fontSize: 17, color: COLORS.ink },
+  sectionTitle: { fontFamily: FONTS.display, fontSize: 16, color: COLORS.ink },
   viewAll: { fontFamily: FONTS.sansSemi, fontSize: 13, color: COLORS.violet },
   viewAllSmall: { fontFamily: FONTS.sansSemi, fontSize: 12, color: COLORS.violet },
   emptyCard: {

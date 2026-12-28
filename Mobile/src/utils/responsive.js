@@ -13,11 +13,11 @@ export function useResponsive() {
   const maxContentWidth = isLargeTablet ? 920 : isTablet ? 680 : width;
   const authMaxWidth = 440;
 
-  // Responsive font scaling for very small phones without hurting readability
+  // Compact mobile font scaling so RN text matches Web mobile view proportions
   const scaleFont = (size) => {
-    if (isSmallPhone) return Math.round(size * 0.9);
-    if (isTablet) return Math.round(size * 1.06);
-    return size;
+    if (isSmallPhone) return Math.round(size * 0.82);
+    if (isTablet) return Math.round(size * 1.0);
+    return Math.round(size * 0.88);
   };
 
   return {

@@ -46,15 +46,15 @@ export const FONTS = {
   hand: "Kalam_400Regular", // font-hand
 };
 
-// Tailwind text-* sizes (px)
+// Mobile-proportioned type scale matching Web mobile visual density
 export const FONT_SIZE = {
-  xs: 12,
-  sm: 14,
-  base: 16,
-  lg: 18,
-  xl: 20,
-  "2xl": 24,
-  "4xl": 36,
+  xs: 11,
+  sm: 13,
+  base: 14,
+  lg: 16,
+  xl: 18,
+  "2xl": 20,
+  "4xl": 30,
 };
 
 export const SPACING = {

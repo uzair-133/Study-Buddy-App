@@ -4,19 +4,19 @@ import { COLORS, FONTS, FONT_SIZE, RADIUS, SHADOWS } from "../../constants/theme
 // Shared styles for Login / SignUp (Frontend/src/Pages/Login.jsx + SignUp.jsx)
 export const authStyles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: COLORS.paper },
-  scrollContent: { flexGrow: 1 },
+  scrollContent: { flexGrow: 1, paddingTop: 78 },
   // main: w-[92%] max-w-[420px] mx-auto mt-8 flex-1
-  main: { width: "100%", alignSelf: "center", marginTop: 32, flexGrow: 1 },
+  main: { width: "100%", alignSelf: "center", marginTop: 26, flexGrow: 1 },
   // h1: text-center font-display font-semibold text-xl
   brand: {
     textAlign: "center",
     fontFamily: FONTS.display,
-    fontSize: FONT_SIZE.xl,
+    fontSize: 20,
     color: COLORS.ink,
   },
   // section: bg-white border border-line rounded-3xl p-6 mt-5 shadow-lg shadow-violet/5
   card: {
-    marginTop: 20,
+    marginTop: 18,
     backgroundColor: COLORS.paperRaised,
     borderRadius: RADIUS.lg,
     borderWidth: 1,
@@ -25,11 +25,11 @@ export const authStyles = StyleSheet.create({
     ...SHADOWS.lg,
     shadowOpacity: 0.06,
   },
-  heading: { fontFamily: FONTS.display, fontSize: FONT_SIZE["2xl"], color: COLORS.ink },
+  heading: { fontFamily: FONTS.display, fontSize: 22, color: COLORS.ink },
   subheading: {
     paddingTop: 6,
     fontFamily: FONTS.sans,
-    fontSize: FONT_SIZE.sm,
+    fontSize: 13.5,
     lineHeight: 20,
     color: COLORS.inkSoft,
   },
@@ -58,7 +58,7 @@ export const authStyles = StyleSheet.create({
     gap: 8,
     ...SHADOWS.sm,
   },
-  primaryBtnText: { fontFamily: FONTS.sansSemi, fontSize: FONT_SIZE.base, color: COLORS.paperRaised },
+  primaryBtnText: { fontFamily: FONTS.sansSemi, fontSize: 14, color: COLORS.paperRaised },
   switchRow: {
     flexDirection: "row",
     justifyContent: "center",
