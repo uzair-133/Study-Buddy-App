@@ -11,6 +11,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Eye, EyeOff } from "lucide-react-native";
 import { useAuth } from "../../context/AuthContext";
+import { useToast } from "../../context/ToastContext";
 import { COLORS } from "../../constants/theme";
 import { useResponsive } from "../../utils/responsive";
 import useFocusReplay from "../../utils/useFocusReplay";
@@ -24,6 +25,7 @@ import { authStyles as styles } from "./authStyles";
 // 1-to-1 match of Frontend/src/Pages/Login.jsx (Navbar + card + Footer, data-aos="fade-up")
 export default function LoginScreen({ navigation }) {
   const { login } = useAuth();
+  const toast = useToast();
   const { horizontalPadding } = useResponsive();
   const replay = useFocusReplay(navigation);
 
@@ -52,10 +54,12 @@ export default function LoginScreen({ navigation }) {
     setSubmitting(true);
     try {
       await login(email.trim(), password);
+      toast.success("Login successfully!");
     } catch (err) {
-      setError(
-        err.response?.data?.message || err.response?.data?.errors?.[0]?.msg || "Something went wrong"
-      );
+      const msg =
+        err.response?.data?.message || err.response?.data?.errors?.[0]?.msg || "Something went wrong";
+      setError(msg);
+      toast.error(msg);
     } finally {
       setSubmitting(false);
     }

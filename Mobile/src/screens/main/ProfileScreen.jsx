@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from "react";
 import {
   ActivityIndicator,
-  Alert,
   Image,
   KeyboardAvoidingView,
   Platform,
@@ -18,6 +17,7 @@ import * as WebBrowser from "expo-web-browser";
 import { ExternalLink, LogOut, ShieldCheck } from "lucide-react-native";
 import api from "../../api/axios";
 import { useAuth } from "../../context/AuthContext";
+import { useToast } from "../../context/ToastContext";
 import TopBar from "../../components/TopBar";
 import PressableScale from "../../components/PressableScale";
 import { useResponsive } from "../../utils/responsive";
@@ -31,6 +31,7 @@ const MAX_IMAGE_BYTES = 10 * 1024 * 1024; // 10MB matching backend multer limit
 // (ProfileAccount + UpdateDetail + DeleteAccount) + Mobile Privacy Policy card
 export default function ProfileScreen({ navigation }) {
   const { user, setUser, loading: authLoading, logout, refreshUser } = useAuth();
+  const toast = useToast();
   const { horizontalPadding, maxContentWidth, isTablet } = useResponsive();
 
   // ProfileAccount state
@@ -152,10 +153,17 @@ export default function ProfileScreen({ navigation }) {
   };
 
   const handleLogout = () => {
-    Alert.alert("Log Out", "Are you sure you want to log out?", [
-      { text: "Cancel", style: "cancel" },
-      { text: "Log Out", style: "destructive", onPress: logout },
-    ]);
+    toast.confirm({
+      title: "Log Out",
+      message: "Are you sure you want to log out of StowRack Study?",
+      confirmText: "Log Out",
+      cancelText: "Cancel",
+      variant: "logout",
+      onConfirm: async () => {
+        await logout();
+        toast.success("Logged out successfully!");
+      },
+    });
   };
 
   // Matches DeleteAccount.jsx + mandatory for Google Play Console compliance
@@ -166,29 +174,28 @@ export default function ProfileScreen({ navigation }) {
       return;
     }
 
-    Alert.alert(
-      "Delete Account",
-      "Are you sure you want to delete your account? This action cannot be undone.",
-      [
-        { text: "Cancel", style: "cancel" },
-        {
-          text: "Delete Account",
-          style: "destructive",
-          onPress: async () => {
-            try {
-              setDeleting(true);
-              setDeleteError("");
-              await api.delete(`/api/user/delete/${userId}`);
-              await logout();
-            } catch (err) {
-              setDeleteError(err.response?.data?.message || "Failed to delete account.");
-            } finally {
-              setDeleting(false);
-            }
-          },
-        },
-      ]
-    );
+    toast.confirm({
+      title: "Delete Account",
+      message: "Are you sure you want to delete your account? This action cannot be undone.",
+      confirmText: "Delete Account",
+      cancelText: "Cancel",
+      variant: "danger",
+      onConfirm: async () => {
+        try {
+          setDeleting(true);
+          setDeleteError("");
+          await api.delete(`/api/user/delete/${userId}`);
+          await logout();
+          toast.success("Account deleted successfully.");
+        } catch (err) {
+          const msg = err.response?.data?.message || "Failed to delete account.";
+          setDeleteError(msg);
+          toast.error(msg);
+        } finally {
+          setDeleting(false);
+        }
+      },
+    });
   };
 
   return (

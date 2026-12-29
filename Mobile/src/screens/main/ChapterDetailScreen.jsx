@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
-  Alert,
   RefreshControl,
   ScrollView,
   StyleSheet,
@@ -28,6 +27,7 @@ import {
   X,
 } from "lucide-react-native";
 import api from "../../api/axios";
+import { useToast } from "../../context/ToastContext";
 import TopBar from "../../components/TopBar";
 import PressableScale from "../../components/PressableScale";
 import UploadMaterialModal from "../../components/UploadMaterialModal";
@@ -85,6 +85,7 @@ const formatTimeAgo = (dateString) => {
 
 // 1-to-1 match of Frontend/src/Pages/Dashboard/Student/StudentChapterDetail.jsx + MaterialFile.jsx
 export default function ChapterDetailScreen({ route, navigation }) {
+  const toast = useToast();
   const { subjectId, chapterId, chapterTitle: initialTitle, isClassSubject = false } = route.params;
   const { horizontalPadding, maxContentWidth, isTablet } = useResponsive();
   const scrollRef = useRef(null);
@@ -148,7 +149,7 @@ export default function ChapterDetailScreen({ route, navigation }) {
     try {
       await WebBrowser.openBrowserAsync(material.fileUrl);
     } catch {
-      Alert.alert("Error", "Unable to open this file.");
+      toast.error("Unable to open this file.");
     }
   };
 
@@ -159,38 +160,39 @@ export default function ChapterDetailScreen({ route, navigation }) {
       if (res.data?.summary) {
         setSummary({ ...res.data.summary, fileName: res.data.summary.fileName || material.fileName });
         scrollRef.current?.scrollTo({ y: 0, animated: true });
+        toast.success(res.data.cached ? "Loaded cached AI summary!" : "AI summary generated!");
       }
     } catch (err) {
-      Alert.alert("AI Summary Error", err.response?.data?.message || "Failed to summarize this file.");
+      toast.error(err.response?.data?.message || "Failed to summarize this file.", "AI Summary Error");
     } finally {
       setSummarizingId(null);
     }
   };
 
   const handleDelete = (material) => {
-    Alert.alert("Delete Material", `Are you sure you want to delete "${material.fileName}"?`, [
-      { text: "Cancel", style: "cancel" },
-      {
-        text: "Delete",
-        style: "destructive",
-        onPress: async () => {
-          setDeletingId(material._id);
-          try {
-            await api.delete(`/api/material/materials/${material._id}`);
-            setSummary(null);
-            if (materials.length === 1 && currentPage > 1) {
-              setCurrentPage((p) => p - 1);
-            } else {
-              fetchMaterials(currentPage);
-            }
-          } catch (err) {
-            Alert.alert("Error", err.response?.data?.message || "Failed to delete material.");
-          } finally {
-            setDeletingId(null);
+    toast.confirm({
+      title: "Delete Material",
+      message: `Are you sure you want to delete "${material.fileName}"?`,
+      confirmText: "Delete",
+      variant: "danger",
+      onConfirm: async () => {
+        setDeletingId(material._id);
+        try {
+          await api.delete(`/api/material/materials/${material._id}`);
+          setSummary(null);
+          toast.success("Material deleted.");
+          if (materials.length === 1 && currentPage > 1) {
+            setCurrentPage((p) => p - 1);
+          } else {
+            fetchMaterials(currentPage);
           }
-        },
+        } catch (err) {
+          toast.error(err.response?.data?.message || "Failed to delete material.");
+        } finally {
+          setDeletingId(null);
+        }
       },
-    ]);
+    });
   };
 
   return (

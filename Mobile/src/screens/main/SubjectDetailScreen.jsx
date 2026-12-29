@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
-  Alert,
   RefreshControl,
   ScrollView,
   StyleSheet,
@@ -12,6 +11,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { ArrowLeft, BookOpen, EllipsisVertical, Plus, Trash2 } from "lucide-react-native";
 import api from "../../api/axios";
+import { useToast } from "../../context/ToastContext";
 import TopBar from "../../components/TopBar";
 import PressableScale from "../../components/PressableScale";
 import AddChapterModal from "../../components/AddChapterModal";
@@ -70,6 +70,7 @@ function ChapterCardItem({ chapter, isClassSubject, onPress, onDelete }) {
 
 // 1-to-1 match of Frontend/src/Pages/Dashboard/Student/StudentSubjectDetail.jsx
 export default function SubjectDetailScreen({ route, navigation }) {
+  const toast = useToast();
   const { subjectId, subjectTitle, isClassSubject: initialClassSub = false } = route.params;
   const { horizontalPadding, maxContentWidth, isTablet } = useResponsive();
 
@@ -142,25 +143,25 @@ export default function SubjectDetailScreen({ route, navigation }) {
   };
 
   const handleDeleteChapter = (chapter) => {
-    Alert.alert("Delete Chapter", `Delete "${chapter.title}" and all its materials?`, [
-      { text: "Cancel", style: "cancel" },
-      {
-        text: "Delete",
-        style: "destructive",
-        onPress: async () => {
-          try {
-            await api.delete(`/api/chapter/delete/${chapter._id}`);
-            if (chapters.length === 1 && currentPage > 1) {
-              setCurrentPage((p) => p - 1);
-            } else {
-              fetchData(currentPage);
-            }
-          } catch (err) {
-            Alert.alert("Error", err.response?.data?.message || "Delete failed.");
+    toast.confirm({
+      title: "Delete Chapter",
+      message: `Delete "${chapter.title}" and all its materials?`,
+      confirmText: "Delete",
+      variant: "danger",
+      onConfirm: async () => {
+        try {
+          await api.delete(`/api/chapter/delete/${chapter._id}`);
+          toast.success("Chapter deleted.");
+          if (chapters.length === 1 && currentPage > 1) {
+            setCurrentPage((p) => p - 1);
+          } else {
+            fetchData(currentPage);
           }
-        },
+        } catch (err) {
+          toast.error(err.response?.data?.message || "Delete failed.");
+        }
       },
-    ]);
+    });
   };
 
   return (

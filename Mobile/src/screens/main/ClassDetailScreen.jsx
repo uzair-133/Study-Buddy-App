@@ -1,7 +1,6 @@
 import React, { useCallback, useState } from "react";
 import {
   ActivityIndicator,
-  Alert,
   Platform,
   RefreshControl,
   ScrollView,
@@ -24,6 +23,7 @@ import {
 } from "lucide-react-native";
 import api from "../../api/axios";
 import { useAuth } from "../../context/AuthContext";
+import { useToast } from "../../context/ToastContext";
 import TopBar from "../../components/TopBar";
 import AddSubjectModal from "../../components/AddSubjectModal";
 import PressableScale from "../../components/PressableScale";
@@ -32,6 +32,7 @@ import { COLORS, FONTS, RADIUS, SHADOWS, SPACING, fs } from "../../constants/the
 
 // 1-to-1 match of Frontend TeacherClassDetail.jsx & StudentClassDetail.jsx
 export default function ClassDetailScreen({ navigation, route }) {
+  const toast = useToast();
   const { classId, className: initialClassName } = route?.params || {};
   const { user } = useAuth();
   const { horizontalPadding, maxContentWidth, isTablet } = useResponsive();
@@ -87,21 +88,21 @@ export default function ClassDetailScreen({ navigation, route }) {
   };
 
   const handleDeleteSubject = (subject) => {
-    Alert.alert("Delete Subject", `Delete "${subject.title}" from this class?`, [
-      { text: "Cancel", style: "cancel" },
-      {
-        text: "Delete",
-        style: "destructive",
-        onPress: async () => {
-          try {
-            await api.delete(`/api/subject/delete/${subject._id}`);
-            setSubjects((prev) => prev.filter((s) => s._id !== subject._id));
-          } catch (err) {
-            Alert.alert("Error", err.response?.data?.message || "Failed to delete subject");
-          }
-        },
+    toast.confirm({
+      title: "Delete Subject",
+      message: `Delete "${subject.title}" from this class?`,
+      confirmText: "Delete",
+      variant: "danger",
+      onConfirm: async () => {
+        try {
+          await api.delete(`/api/subject/delete/${subject._id}`);
+          setSubjects((prev) => prev.filter((s) => s._id !== subject._id));
+          toast.success("Subject deleted.");
+        } catch (err) {
+          toast.error(err.response?.data?.message || "Failed to delete subject");
+        }
       },
-    ]);
+    });
   };
 
   const handleShareCode = async () => {

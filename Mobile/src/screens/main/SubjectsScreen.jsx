@@ -2,7 +2,6 @@ import React, { useCallback, useEffect, useState } from "react";
 import { useFocusEffect } from "@react-navigation/native";
 import {
   ActivityIndicator,
-  Alert,
   RefreshControl,
   ScrollView,
   StyleSheet,
@@ -13,6 +12,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { EllipsisVertical, Plus, Trash2 } from "lucide-react-native";
 import api from "../../api/axios";
+import { useToast } from "../../context/ToastContext";
 import TopBar from "../../components/TopBar";
 import PressableScale from "../../components/PressableScale";
 import AddSubjectModal from "../../components/AddSubjectModal";
@@ -97,6 +97,7 @@ function SubjectCardItem({ subject, onPress, onDelete }) {
 
 // 1-to-1 match of Frontend/src/Pages/Dashboard/Student/StudentSubjects.jsx
 export default function SubjectsScreen({ navigation }) {
+  const toast = useToast();
   const { horizontalPadding, maxContentWidth, isTablet } = useResponsive();
   const [subjects, setSubjects] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -137,25 +138,25 @@ export default function SubjectsScreen({ navigation }) {
   };
 
   const handleDelete = (subject) => {
-    Alert.alert("Delete Subject", `Delete "${subject.title}" and all its chapters & materials?`, [
-      { text: "Cancel", style: "cancel" },
-      {
-        text: "Delete",
-        style: "destructive",
-        onPress: async () => {
-          try {
-            await api.delete(`/api/subject/delete/${subject._id}`);
-            if (subjects.length === 1 && currentPage > 1) {
-              setCurrentPage((p) => p - 1);
-            } else {
-              fetchSubjects(currentPage);
-            }
-          } catch (err) {
-            Alert.alert("Error", err.response?.data?.message || "Delete failed.");
+    toast.confirm({
+      title: "Delete Subject",
+      message: `Delete "${subject.title}" and all its chapters & materials?`,
+      confirmText: "Delete",
+      variant: "danger",
+      onConfirm: async () => {
+        try {
+          await api.delete(`/api/subject/delete/${subject._id}`);
+          toast.success("Subject deleted.");
+          if (subjects.length === 1 && currentPage > 1) {
+            setCurrentPage((p) => p - 1);
+          } else {
+            fetchSubjects(currentPage);
           }
-        },
+        } catch (err) {
+          toast.error(err.response?.data?.message || "Delete failed.");
+        }
       },
-    ]);
+    });
   };
 
   return (

@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
-  Alert,
   RefreshControl,
   ScrollView,
   StyleSheet,
@@ -34,6 +33,7 @@ import {
   Zap,
 } from "lucide-react-native";
 import api from "../../api/axios";
+import { useToast } from "../../context/ToastContext";
 import TopBar from "../../components/TopBar";
 import PressableScale from "../../components/PressableScale";
 import { useResponsive } from "../../utils/responsive";
@@ -70,6 +70,7 @@ const getCategoryMeta = (cat) => {
 
 // 1-to-1 match of Frontend/src/Pages/Dashboard/Student/StudentSmartPrep.jsx
 export default function SmartPrepScreen({ navigation }) {
+  const toast = useToast();
   const { horizontalPadding, maxContentWidth, isTablet } = useResponsive();
   const scrollRef = useRef(null);
 
@@ -104,9 +105,9 @@ export default function SmartPrepScreen({ navigation }) {
           setIsRunning(false);
           if (timerMode === "focus") {
             setSessionsDone((s) => s + 1);
-            Alert.alert("Focus Complete!", "Focus session complete! Take a short break.");
+            toast.success("Focus session complete! Take a short break.", "Focus Complete");
           } else {
-            Alert.alert("Break Over", "Break is over! Ready for the next focus session.");
+            toast.info("Break is over! Ready for the next focus session.", "Break Over");
           }
           return 0;
         }
@@ -232,11 +233,12 @@ export default function SmartPrepScreen({ navigation }) {
       const res = await api.post(`/api/material/summarize-file/${material._id}`, {}, { timeout: 60000 });
       if (res.data?.success && res.data?.summary) {
         setSummary(res.data.summary);
+        toast.success(res.data.cached ? "Loaded cached AI summary!" : "AI summary generated!");
       } else {
-        Alert.alert("AI Summary", "Could not generate summary for this file.");
+        toast.error("Could not generate summary for this file.", "AI Summary");
       }
     } catch (err) {
-      Alert.alert("Summary Error", err.response?.data?.message || "Failed to summarize file.");
+      toast.error(err.response?.data?.message || "Failed to summarize file.", "Summary Error");
     } finally {
       setSummarizingId(null);
     }

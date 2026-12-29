@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
-  Alert,
   RefreshControl,
   ScrollView,
   StyleSheet,
@@ -13,6 +12,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useFocusEffect } from "@react-navigation/native";
 import { BookOpen, Calendar, Circle, CircleCheck, Clock, Plus, Trash2 } from "lucide-react-native";
 import api from "../../api/axios";
+import { useToast } from "../../context/ToastContext";
 import TopBar from "../../components/TopBar";
 import PressableScale from "../../components/PressableScale";
 import StudyPlannerModal from "../../components/StudyPlannerModal";
@@ -30,6 +30,7 @@ const formatDisplayDate = (rawDate) => {
 
 // 1-to-1 match of Frontend/src/Pages/Dashboard/Student/StudentStudyPlanner.jsx
 export default function PlannerScreen({ navigation, route }) {
+  const toast = useToast();
   const { horizontalPadding, maxContentWidth, isTablet } = useResponsive();
   const [tasks, setTasks] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -74,26 +75,26 @@ export default function PlannerScreen({ navigation, route }) {
         )
       );
     } catch (err) {
-      Alert.alert("Error", err.response?.data?.message || "Failed to update task.");
+      toast.error(err.response?.data?.message || "Failed to update task.");
     }
   };
 
   const handleDeleteTask = (task) => {
-    Alert.alert("Delete Task", `Delete "${task.title}"?`, [
-      { text: "Cancel", style: "cancel" },
-      {
-        text: "Delete",
-        style: "destructive",
-        onPress: async () => {
-          try {
-            await api.delete(`/api/task/delete/${task._id}`);
-            setTasks((prev) => prev.filter((t) => t._id !== task._id));
-          } catch (err) {
-            Alert.alert("Error", err.response?.data?.message || "Failed to delete task.");
-          }
-        },
+    toast.confirm({
+      title: "Delete Task",
+      message: `Delete "${task.title}"?`,
+      confirmText: "Delete",
+      variant: "danger",
+      onConfirm: async () => {
+        try {
+          await api.delete(`/api/task/delete/${task._id}`);
+          setTasks((prev) => prev.filter((t) => t._id !== task._id));
+          toast.success("Task deleted.");
+        } catch (err) {
+          toast.error(err.response?.data?.message || "Failed to delete task.");
+        }
       },
-    ]);
+    });
   };
 
   const completedCount = tasks.filter((t) => t.isCompleted).length;

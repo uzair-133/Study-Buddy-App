@@ -1,6 +1,5 @@
 import React, { useEffect, useRef } from "react";
 import {
-  Alert,
   Animated,
   Easing,
   Image,
@@ -27,11 +26,13 @@ import {
   Zap,
 } from "lucide-react-native";
 import { useAuth } from "../context/AuthContext";
+import { useToast } from "../context/ToastContext";
 import { COLORS, FONTS, RADIUS, SHADOWS, fs } from "../constants/theme";
 
 // 1-to-1 match of Frontend StudentSideBar / TeacherSideBar mobile drawer (w-64 = 256px)
 export default function SidebarDrawer({ visible, onClose, navigation, activeRoute = "Home" }) {
   const { user, logout } = useAuth();
+  const toast = useToast();
   const { width } = useWindowDimensions();
   const drawerWidth = Math.min(256, Math.round(width * 0.78));
   const isTeacher = user?.role === "teacher";
@@ -86,10 +87,19 @@ export default function SidebarDrawer({ visible, onClose, navigation, activeRout
 
   const handleLogout = () => {
     onClose();
-    Alert.alert("Logout", "Are you sure you want to log out?", [
-      { text: "Cancel", style: "cancel" },
-      { text: "Logout", style: "destructive", onPress: logout },
-    ]);
+    setTimeout(() => {
+      toast.confirm({
+        title: "Log Out",
+        message: "Are you sure you want to log out of StowRack Study?",
+        confirmText: "Log Out",
+        cancelText: "Cancel",
+        variant: "logout",
+        onConfirm: async () => {
+          await logout();
+          toast.success("Logged out successfully!");
+        },
+      });
+    }, 90);
   };
 
   const initial = (user?.name || "U").charAt(0).toUpperCase();

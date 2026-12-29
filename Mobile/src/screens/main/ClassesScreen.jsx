@@ -1,7 +1,6 @@
 import React, { useCallback, useState } from "react";
 import {
   ActivityIndicator,
-  Alert,
   KeyboardAvoidingView,
   Modal,
   Platform,
@@ -28,6 +27,7 @@ import {
 } from "lucide-react-native";
 import api from "../../api/axios";
 import { useAuth } from "../../context/AuthContext";
+import { useToast } from "../../context/ToastContext";
 import TopBar from "../../components/TopBar";
 import PressableScale from "../../components/PressableScale";
 import { useResponsive } from "../../utils/responsive";
@@ -35,6 +35,7 @@ import { COLORS, FONTS, RADIUS, SHADOWS, SPACING, fs } from "../../constants/the
 
 // 1-to-1 match of Frontend TeacherCreateClass.jsx & StudentJoinedClass.jsx
 export default function ClassesScreen({ navigation }) {
+  const toast = useToast();
   const { user } = useAuth();
   const { horizontalPadding, maxContentWidth, isTablet } = useResponsive();
   const isTeacher = user?.role === "teacher";
@@ -105,6 +106,7 @@ export default function ClassesScreen({ navigation }) {
           setClasses((prev) => [res.data.data, ...prev]);
           setInputVal("");
           setModalOpen(false);
+          toast.success("Class created successfully!");
         }
       } else {
         const res = await api.post("/api/class/classJoin", {
@@ -113,7 +115,7 @@ export default function ClassesScreen({ navigation }) {
         if (res.data?.success) {
           setInputVal("");
           setModalOpen(false);
-          Alert.alert("Success", res.data?.message || "Class joined successfully!");
+          toast.success(res.data?.message || "Class joined successfully!");
           fetchClasses();
         }
       }
@@ -128,41 +130,41 @@ export default function ClassesScreen({ navigation }) {
   };
 
   const handleDeleteClass = (classId, className) => {
-    Alert.alert("Delete Class", `Are you sure you want to delete "${className}"?`, [
-      { text: "Cancel", style: "cancel" },
-      {
-        text: "Delete",
-        style: "destructive",
-        onPress: async () => {
-          try {
-            await api.delete(`/api/class/deleteClass/${classId}`);
-            setClasses((prev) => prev.filter((c) => c._id !== classId));
-          } catch (err) {
-            Alert.alert("Error", err.response?.data?.message || "Failed to delete class");
-          }
-        },
+    toast.confirm({
+      title: "Delete Class",
+      message: `Are you sure you want to delete "${className}"?`,
+      confirmText: "Delete",
+      variant: "danger",
+      onConfirm: async () => {
+        try {
+          await api.delete(`/api/class/deleteClass/${classId}`);
+          setClasses((prev) => prev.filter((c) => c._id !== classId));
+          toast.success("Class deleted.");
+        } catch (err) {
+          toast.error(err.response?.data?.message || "Failed to delete class");
+        }
       },
-    ]);
+    });
   };
 
   const handleLeaveClass = (classId, className) => {
-    Alert.alert("Leave Class", `Are you sure you want to leave "${className || "this class"}"?`, [
-      { text: "Cancel", style: "cancel" },
-      {
-        text: "Leave",
-        style: "destructive",
-        onPress: async () => {
-          try {
-            await api.delete(`/api/class/leaveClass/${classId}`);
-            setClasses((prev) =>
-              prev.filter((item) => (item.classId?._id || item.classId) !== classId)
-            );
-          } catch (err) {
-            Alert.alert("Error", err.response?.data?.message || "Failed to leave class");
-          }
-        },
+    toast.confirm({
+      title: "Leave Class",
+      message: `Are you sure you want to leave "${className || "this class"}"?`,
+      confirmText: "Leave",
+      variant: "danger",
+      onConfirm: async () => {
+        try {
+          await api.delete(`/api/class/leaveClass/${classId}`);
+          setClasses((prev) =>
+            prev.filter((item) => (item.classId?._id || item.classId) !== classId)
+          );
+          toast.success("Class left successfully.");
+        } catch (err) {
+          toast.error(err.response?.data?.message || "Failed to leave class");
+        }
       },
-    ]);
+    });
   };
 
   const handleShareCode = async (cls) => {

@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from "react";
 import {
   ActivityIndicator,
-  Alert,
   Modal,
   Pressable,
   ScrollView,
@@ -12,6 +11,7 @@ import {
 } from "react-native";
 import { ArrowRight, ChevronDown, History, Sparkles, X } from "lucide-react-native";
 import api from "../api/axios";
+import { useToast } from "../context/ToastContext";
 import { COLORS, FONTS, RADIUS, SHADOWS, fs } from "../constants/theme";
 
 const DIFFICULTIES = [
@@ -34,6 +34,7 @@ const QUESTION_COUNTS = [
 
 // 1-to-1 match of Frontend/src/Components/dashboard/student/YourQuiz.jsx
 export default function QuizGeneratorCard({ navigation, refreshTrigger = 0 }) {
+  const toast = useToast();
   const [subjects, setSubjects] = useState([]);
   const [chapters, setChapters] = useState([]);
   const [selectedSubject, setSelectedSubject] = useState(null);
@@ -85,7 +86,7 @@ export default function QuizGeneratorCard({ navigation, refreshTrigger = 0 }) {
 
   const handleGenerate = async () => {
     if (!selectedSubject) {
-      Alert.alert("Select Subject", "Please select a subject first.");
+      toast.info("Please select a subject first.", "Select Subject");
       return;
     }
     const chosenMode = mode?.value || "mcq";
@@ -104,6 +105,7 @@ export default function QuizGeneratorCard({ navigation, refreshTrigger = 0 }) {
         { timeout: 60000 }
       );
       if (chosenMode === "flashcards") {
+        toast.success(res.data?.cached ? "Loaded cached flashcards!" : "Flashcards generated!");
         navigation.navigate("AI Quiz", {
           initialFlashcards: res.data,
           preselectedSubject: selectedSubject._id,
@@ -111,6 +113,7 @@ export default function QuizGeneratorCard({ navigation, refreshTrigger = 0 }) {
           preselectedMode: "flashcards",
         });
       } else {
+        toast.success("Quiz generated!");
         navigation.navigate("AI Quiz", {
           initialQuiz: res.data?.quiz || res.data,
           preselectedSubject: selectedSubject._id,
@@ -119,7 +122,7 @@ export default function QuizGeneratorCard({ navigation, refreshTrigger = 0 }) {
         });
       }
     } catch (err) {
-      Alert.alert("AI Quiz Error", err.response?.data?.message || "Could not generate quiz.");
+      toast.error(err.response?.data?.message || "Could not generate quiz.", "AI Quiz Error");
     } finally {
       setGenerating(false);
     }

@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
-  Alert,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
@@ -30,6 +29,7 @@ import {
   XCircle,
 } from "lucide-react-native";
 import api from "../../api/axios";
+import { useToast } from "../../context/ToastContext";
 import TopBar from "../../components/TopBar";
 import QuizActiveView from "../../components/QuizActiveView";
 import QuizFlashcardsView from "../../components/QuizFlashcardsView";
@@ -87,6 +87,7 @@ function InlineDropdown({ label, placeholder, valueLabel, open, onToggle, disabl
 
 // 1-to-1 match of Frontend/src/Pages/Dashboard/Student/StudentQuiz.jsx
 export default function QuizScreen({ navigation, route }) {
+  const toast = useToast();
   const { horizontalPadding, maxContentWidth, isTablet } = useResponsive();
 
   // Tabs: 'setup' | 'quiz' | 'flashcards' | 'history'
@@ -454,29 +455,29 @@ export default function QuizScreen({ navigation, route }) {
   };
 
   const handleDeleteQuiz = (id) => {
-    Alert.alert("Delete Quiz", "Remove this quiz from your history?", [
-      { text: "Cancel", style: "cancel" },
-      {
-        text: "Delete",
-        style: "destructive",
-        onPress: async () => {
-          try {
-            await api.delete(`/api/quiz/${id}`);
-            if (currentQuiz?._id === id) {
-              setCurrentQuiz(null);
-              setActiveTab("setup");
-            }
-            if (quizHistory.length === 1 && historyPage > 1) {
-              setHistoryPage((prev) => prev - 1);
-            } else {
-              fetchQuizHistory(historyPage);
-            }
-          } catch (_) {
-            Alert.alert("Error", "Could not delete quiz.");
+    toast.confirm({
+      title: "Delete Quiz",
+      message: "Remove this quiz from your history?",
+      confirmText: "Delete",
+      variant: "danger",
+      onConfirm: async () => {
+        try {
+          await api.delete(`/api/quiz/${id}`);
+          toast.success("Quiz deleted.");
+          if (currentQuiz?._id === id) {
+            setCurrentQuiz(null);
+            setActiveTab("setup");
           }
-        },
+          if (quizHistory.length === 1 && historyPage > 1) {
+            setHistoryPage((prev) => prev - 1);
+          } else {
+            fetchQuizHistory(historyPage);
+          }
+        } catch (_) {
+          toast.error("Could not delete quiz.");
+        }
       },
-    ]);
+    });
   };
 
   const subjectLabel = subjects.find((s) => s._id === selectedSubject)?.title || "";

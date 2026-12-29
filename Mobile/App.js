@@ -17,6 +17,7 @@ import {
 } from "@expo-google-fonts/manrope";
 
 import { AuthProvider } from "./src/context/AuthContext";
+import { ToastProvider } from "./src/context/ToastContext";
 import AppNavigator from "./src/navigation/AppNavigator";
 import { COLORS } from "./src/constants/theme";
 
@@ -42,10 +43,12 @@ export default function App() {
 
   return (
     <SafeAreaProvider>
-      <AuthProvider>
-        <StatusBar style="dark" />
-        <AppNavigator />
-      </AuthProvider>
+      <ToastProvider>
+        <AuthProvider>
+          <StatusBar style="dark" />
+          <AppNavigator />
+        </AuthProvider>
+      </ToastProvider>
     </SafeAreaProvider>
   );
 }
