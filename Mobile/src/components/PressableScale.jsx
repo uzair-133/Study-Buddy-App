@@ -2,11 +2,13 @@ import React, { useRef } from "react";
 import { Animated, Pressable } from "react-native";
 
 // Button press feedback: soft scale-down like web hover/active transitions
+// Accepts containerStyle (e.g. { flex: 1 }) so flex sizing works properly inside flex rows!
 export default function PressableScale({
   children,
   onPress,
   disabled = false,
   style,
+  containerStyle,
   scaleTo = 0.97,
   accessibilityLabel,
   hitSlop,
@@ -31,6 +33,7 @@ export default function PressableScale({
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
       hitSlop={hitSlop}
+      style={containerStyle}
     >
       <Animated.View style={[style, { transform: [{ scale }] }, disabled && { opacity: 0.6 }]}>
         {children}

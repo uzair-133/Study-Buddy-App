@@ -1,5 +1,5 @@
 import { StyleSheet } from "react-native";
-import { COLORS, FONTS, FONT_SIZE, RADIUS, SHADOWS } from "../../constants/theme";
+import { COLORS, FONTS, FONT_SIZE, RADIUS, SHADOWS, fs } from "../../constants/theme";
 
 // Shared styles for Login / SignUp (Frontend/src/Pages/Login.jsx + SignUp.jsx)
 export const authStyles = StyleSheet.create({
@@ -11,7 +11,7 @@ export const authStyles = StyleSheet.create({
   brand: {
     textAlign: "center",
     fontFamily: FONTS.display,
-    fontSize: 20,
+    fontSize: fs(19),
     color: COLORS.ink,
   },
   // section: bg-white border border-line rounded-3xl p-6 mt-5 shadow-lg shadow-violet/5
@@ -21,16 +21,16 @@ export const authStyles = StyleSheet.create({
     borderRadius: RADIUS.lg,
     borderWidth: 1,
     borderColor: COLORS.line,
-    padding: 24,
+    padding: 22,
     ...SHADOWS.lg,
     shadowOpacity: 0.06,
   },
-  heading: { fontFamily: FONTS.display, fontSize: 22, color: COLORS.ink },
+  heading: { fontFamily: FONTS.display, fontSize: fs(21), color: COLORS.ink },
   subheading: {
     paddingTop: 6,
     fontFamily: FONTS.sans,
-    fontSize: 13.5,
-    lineHeight: 20,
+    fontSize: fs(13),
+    lineHeight: fs(19),
     color: COLORS.inkSoft,
   },
   form: { paddingTop: 20 },

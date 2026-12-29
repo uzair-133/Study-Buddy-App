@@ -1,3 +1,9 @@
+import { PixelRatio } from "react-native";
+
+// Normalizes font sizes against Android system fontScale so Mobile matches Web CSS px 1:1
+const systemScale = Math.max(1, Math.min(PixelRatio.getFontScale(), 1.35));
+export const fs = (size) => Math.round((size * 1.06) / systemScale);
+
 // Exact design tokens from Frontend/src/index.css + Tailwind classes used in Frontend
 export const COLORS = {
   paper: "#F1EEFB",
@@ -5,23 +11,22 @@ export const COLORS = {
   ink: "#241B3A",
   inkSoft: "#5B5270",
   violet: "#6C4FD6",
-  violetTint: "rgba(108, 79, 214, 0.10)", // bg-violet/10
+  violetTint: "rgba(108, 79, 214, 0.10)",
   violetBorder: "rgba(108, 79, 214, 0.35)",
-  violetBadgeBorder: "rgba(108, 79, 214, 0.15)", // border-violet/15
-  violetGlow: "rgba(108, 79, 214, 0.08)", // bg-violet/8
+  violetBadgeBorder: "rgba(108, 79, 214, 0.15)",
+  violetGlow: "rgba(108, 79, 214, 0.08)",
   coral: "#FF7A5C",
-  coralTint: "rgba(255, 122, 92, 0.10)", // bg-coral/10
+  coralTint: "rgba(255, 122, 92, 0.10)",
   coralGlow: "rgba(255, 122, 92, 0.35)",
   mint: "#35B78C",
   mintTint: "rgba(53, 183, 140, 0.10)",
   line: "#DCD5F0",
-  ruledLine: "#EDEAF7", // Hero lined-paper rule color
-  divider: "#D1D5DB", // border-gray-300
-  whiteNav: "rgba(255, 255, 255, 0.85)", // bg-white/85
-  white10: "rgba(255, 255, 255, 0.10)", // bg-white/10
+  ruledLine: "#EDEAF7",
+  divider: "#D1D5DB",
+  whiteNav: "rgba(255, 255, 255, 0.85)",
+  white10: "rgba(255, 255, 255, 0.10)",
   white15: "rgba(255, 255, 255, 0.16)",
-  white80: "rgba(255, 255, 255, 0.80)", // text-white/80
-  // Feature card icon tints (Frontend/src/Components/Feature.jsx)
+  white80: "rgba(255, 255, 255, 0.80)",
   featureViolet: "#E7E1FA",
   featureCoral: "#FFE4DC",
   featureMint: "#DCF3E9",
@@ -35,26 +40,27 @@ export const COLORS = {
   dangerTint: "#FEE2E2",
 };
 
+// Calibrated weights so Android Skia matches Web antialiased CSS font-semibold / font-bold
 export const FONTS = {
-  display: "Fraunces_600SemiBold", // font-display font-semibold
-  displayItalic: "Fraunces_600SemiBold_Italic", // <em className="font-display">
-  displayBold: "Fraunces_700Bold",
-  sans: "Manrope_400Regular", // font-sans
-  sansMedium: "Manrope_500Medium",
-  sansSemi: "Manrope_600SemiBold",
-  sansBold: "Manrope_700Bold",
-  hand: "Kalam_400Regular", // font-hand
+  display: "Fraunces_600SemiBold",
+  displayItalic: "Fraunces_600SemiBold_Italic",
+  displayBold: "Fraunces_600SemiBold",
+  sans: "Manrope_400Regular",
+  sansMedium: "Manrope_400Regular",
+  sansSemi: "Manrope_500Medium",
+  sansBold: "Manrope_600SemiBold",
+  hand: "Kalam_400Regular",
 };
 
 // Mobile-proportioned type scale matching Web mobile visual density
 export const FONT_SIZE = {
-  xs: 11,
-  sm: 13,
-  base: 14,
-  lg: 16,
-  xl: 18,
-  "2xl": 20,
-  "4xl": 30,
+  xs: fs(11.5),
+  sm: fs(13.5),
+  base: fs(15),
+  lg: fs(17),
+  xl: fs(19),
+  "2xl": fs(22),
+  "4xl": fs(34),
 };
 
 export const SPACING = {
@@ -66,13 +72,12 @@ export const SPACING = {
 };
 
 export const RADIUS = {
-  sm: 12, // rounded-xl
-  md: 16, // rounded-2xl
-  lg: 24, // rounded-3xl
+  sm: 12,
+  md: 16,
+  lg: 24,
   full: 999,
 };
 
-// Tailwind shadow-* converted to iOS shadow + Android elevation
 export const SHADOWS = {
   xs: {
     shadowColor: "#000000",

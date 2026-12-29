@@ -12,7 +12,7 @@ import {
   View,
 } from "react-native";
 import * as DocumentPicker from "expo-document-picker";
-import { AlertCircle, FileText, UploadCloud, X } from "lucide-react-native";
+import { AlertCircle, Check, ChevronDown, FileText, UploadCloud, X } from "lucide-react-native";
 import api from "../api/axios";
 import FormInput from "./FormInput";
 import PressableScale from "./PressableScale";
@@ -25,9 +25,9 @@ const CATEGORY_OPTIONS = [
   { value: "important_question", label: "Important Questions" },
 ];
 
-const MAX_BYTES = 20 * 1024 * 1024; // 20MB matching web UploadMaterialModal
+const MAX_BYTES = 20 * 1024 * 1024; // 20MB
 
-// 1-to-1 match of Frontend/src/Components/dashboard/shared/UploadMaterialModal.jsx
+// 1-to-1 match of Frontend UploadMaterialModal screenshot with Category dropdown
 export default function UploadMaterialModal({
   visible,
   chapterId,
@@ -39,25 +39,32 @@ export default function UploadMaterialModal({
   const [file, setFile] = useState(null);
   const [fileName, setFileName] = useState("");
   const [category, setCategory] = useState(initialCategory);
+  const [dropdownOpen, setDropdownOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
   useEffect(() => {
     if (visible) {
       setCategory(initialCategory || "lecture");
+      setDropdownOpen(false);
       setError("");
     }
   }, [visible, initialCategory]);
+
+  const selectedCategoryLabel =
+    CATEGORY_OPTIONS.find((opt) => opt.value === category)?.label || "Lectures & Notes";
 
   const handleClose = () => {
     if (loading) return;
     setFile(null);
     setFileName("");
+    setDropdownOpen(false);
     setError("");
     onClose();
   };
 
   const handlePickFile = async () => {
+    setDropdownOpen(false);
     try {
       const picked = await DocumentPicker.getDocumentAsync({
         type: [
@@ -88,7 +95,7 @@ export default function UploadMaterialModal({
       if (!fileName.trim()) {
         setFileName(selected.name || "");
       }
-    } catch (err) {
+    } catch {
       setError("Could not open file picker. Please try again.");
     }
   };
@@ -124,6 +131,7 @@ export default function UploadMaterialModal({
 
       setFile(null);
       setFileName("");
+      setDropdownOpen(false);
       if (onMaterialUploaded) onMaterialUploaded(res.data?.material);
     } catch (err) {
       setError(err.response?.data?.message || "Failed to upload material. Please try again.");
@@ -144,7 +152,7 @@ export default function UploadMaterialModal({
           <View style={styles.header}>
             <Text style={styles.heading}>Upload Study Material</Text>
             <TouchableOpacity onPress={handleClose} disabled={loading} style={styles.closeBtn}>
-              <X size={18} color={COLORS.inkSoft} />
+              <X size={19} color={COLORS.ink} />
             </TouchableOpacity>
           </View>
 
@@ -156,44 +164,69 @@ export default function UploadMaterialModal({
               </View>
             ) : null}
 
-            {/* Category selector chips */}
+            {/* Category Dropdown (exact screenshot) */}
             <Text style={styles.label}>
               Category <Text style={{ color: COLORS.coral }}>*</Text>
             </Text>
-            <View style={styles.catGrid}>
-              {CATEGORY_OPTIONS.map((opt) => {
-                const active = category === opt.value;
-                return (
-                  <TouchableOpacity
-                    key={opt.value}
-                    style={[styles.catChip, active && styles.catChipActive]}
-                    onPress={() => setCategory(opt.value)}
-                    disabled={loading}
-                  >
-                    <Text
-                      style={[styles.catChipText, active && styles.catChipTextActive]}
-                      numberOfLines={1}
-                    >
-                      {opt.label}
-                    </Text>
-                  </TouchableOpacity>
-                );
-              })}
+            <View style={[styles.selectRing, dropdownOpen && styles.selectRingFocused]}>
+              <TouchableOpacity
+                style={[styles.selectBox, dropdownOpen && styles.selectBoxFocused]}
+                onPress={() => setDropdownOpen((v) => !v)}
+                disabled={loading}
+                activeOpacity={0.85}
+              >
+                <Text style={styles.selectText} numberOfLines={1}>
+                  {selectedCategoryLabel}
+                </Text>
+                <ChevronDown
+                  size={17}
+                  color={COLORS.ink}
+                  style={dropdownOpen ? { transform: [{ rotate: "180deg" }] } : undefined}
+                />
+              </TouchableOpacity>
             </View>
 
+            {dropdownOpen ? (
+              <View style={styles.dropdownList}>
+                {CATEGORY_OPTIONS.map((opt, idx) => {
+                  const active = category === opt.value;
+                  return (
+                    <TouchableOpacity
+                      key={opt.value}
+                      style={[
+                        styles.dropdownItem,
+                        idx > 0 && styles.dropdownDivider,
+                        active && styles.dropdownItemActive,
+                      ]}
+                      onPress={() => {
+                        setCategory(opt.value);
+                        setDropdownOpen(false);
+                      }}
+                    >
+                      <Text style={[styles.dropdownText, active && styles.dropdownTextActive]}>
+                        {opt.label}
+                      </Text>
+                      {active ? <Check size={15} color={COLORS.violet} /> : null}
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+            ) : null}
+
             {/* File Title Input */}
-            <View style={{ marginTop: 14 }}>
+            <View style={{ marginTop: 16 }}>
               <FormInput
                 label="File Title (Optional)"
                 placeholder="e.g. Chapter 1 Algebra Notes"
                 value={fileName}
                 onChangeText={setFileName}
                 editable={!loading}
+                onFocus={() => setDropdownOpen(false)}
               />
             </View>
 
             {/* Dashed Document Picker Box */}
-            <Text style={[styles.label, { marginTop: 14 }]}>
+            <Text style={[styles.label, { marginTop: 16 }]}>
               Upload Document / PDF <Text style={{ color: COLORS.coral }}>*</Text>
             </Text>
             <TouchableOpacity
@@ -203,7 +236,7 @@ export default function UploadMaterialModal({
               activeOpacity={0.8}
             >
               <View style={styles.uploadIconCircle}>
-                <UploadCloud size={20} color={COLORS.violet} />
+                <UploadCloud size={21} color={COLORS.violet} />
               </View>
               {file ? (
                 <View style={styles.pickedRow}>
@@ -219,18 +252,24 @@ export default function UploadMaterialModal({
                 </View>
               ) : (
                 <>
-                  <Text style={styles.dropTitle}>Tap to pick a file</Text>
+                  <Text style={styles.dropTitle}>
+                    Click to upload <Text style={styles.dropTitleSoft}>or browse files</Text>
+                  </Text>
                   <Text style={styles.dropHint}>PDF, DOCX, PPT, PNG, JPG (Max 20MB)</Text>
                 </>
               )}
             </TouchableOpacity>
 
-            {/* Action buttons */}
+            {/* Right-aligned Footer Buttons (exact screenshot) */}
             <View style={styles.btnRow}>
               <TouchableOpacity style={styles.cancelBtn} onPress={handleClose} disabled={loading}>
                 <Text style={styles.cancelText}>Cancel</Text>
               </TouchableOpacity>
-              <PressableScale style={styles.submitBtn} onPress={handleUpload} disabled={loading}>
+              <PressableScale
+                style={[styles.submitBtn, !file && styles.submitBtnMuted]}
+                onPress={handleUpload}
+                disabled={loading}
+              >
                 {loading ? (
                   <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
                     <ActivityIndicator size="small" color={COLORS.paperRaised} />
@@ -261,22 +300,22 @@ const styles = StyleSheet.create({
     maxWidth: 420,
     maxHeight: "88%",
     backgroundColor: COLORS.paperRaised,
-    borderRadius: RADIUS.md,
+    borderRadius: RADIUS.lg,
     borderWidth: 1,
     borderColor: COLORS.line,
-    padding: 20,
+    padding: 22,
     ...SHADOWS.xl,
   },
   header: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingBottom: 12,
+    paddingBottom: 14,
     borderBottomWidth: 1,
     borderBottomColor: COLORS.line,
-    marginBottom: 14,
+    marginBottom: 16,
   },
-  heading: { fontFamily: FONTS.display, fontSize: 18, color: COLORS.ink },
+  heading: { fontFamily: FONTS.display, fontSize: 19, color: COLORS.ink },
   closeBtn: { padding: 4 },
   errorBox: {
     flexDirection: "row",
@@ -290,63 +329,96 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   errorText: { flex: 1, fontFamily: FONTS.sansMedium, fontSize: FONT_SIZE.xs, color: COLORS.coral },
-  label: { fontFamily: FONTS.sansSemi, fontSize: 12, color: COLORS.inkSoft, marginBottom: 6 },
-  catGrid: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  catChip: {
-    width: "48%",
-    paddingVertical: 9,
-    paddingHorizontal: 10,
+  label: { fontFamily: FONTS.sansSemi, fontSize: 12.5, color: COLORS.inkSoft, marginBottom: 6 },
+  selectRing: {
+    borderRadius: RADIUS.sm + 3,
+    borderWidth: 3,
+    borderColor: "rgba(108, 79, 214, 0.16)",
+    margin: -3,
+  },
+  selectRingFocused: { borderColor: "rgba(108, 79, 214, 0.30)" },
+  selectBox: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    backgroundColor: COLORS.paperRaised,
+    borderWidth: 1,
+    borderColor: COLORS.violet,
     borderRadius: RADIUS.sm,
+    paddingHorizontal: 14,
+    paddingVertical: 11,
+  },
+  selectBoxFocused: { borderColor: COLORS.violet },
+  selectText: { flex: 1, fontFamily: FONTS.sans, fontSize: 14, color: COLORS.ink },
+  dropdownList: {
+    marginTop: 8,
+    backgroundColor: COLORS.paperRaised,
     borderWidth: 1,
     borderColor: COLORS.line,
-    backgroundColor: COLORS.paper,
-    alignItems: "center",
+    borderRadius: RADIUS.sm,
+    overflow: "hidden",
+    ...SHADOWS.sm,
   },
-  catChipActive: { backgroundColor: COLORS.violet, borderColor: COLORS.violet },
-  catChipText: { fontFamily: FONTS.sansSemi, fontSize: 12, color: COLORS.inkSoft },
-  catChipTextActive: { color: COLORS.paperRaised },
+  dropdownItem: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 14,
+    paddingVertical: 11,
+  },
+  dropdownDivider: { borderTopWidth: 1, borderTopColor: COLORS.line },
+  dropdownItemActive: { backgroundColor: COLORS.violetTint },
+  dropdownText: { fontFamily: FONTS.sans, fontSize: 13.5, color: COLORS.ink },
+  dropdownTextActive: { fontFamily: FONTS.sansSemi, color: COLORS.violet },
   dropzone: {
     borderWidth: 1.5,
     borderStyle: "dashed",
     borderColor: COLORS.line,
     borderRadius: RADIUS.sm,
     backgroundColor: "rgba(241, 238, 251, 0.55)",
-    paddingVertical: 20,
+    paddingVertical: 22,
     paddingHorizontal: 14,
     alignItems: "center",
     gap: 6,
   },
   uploadIconCircle: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+    width: 42,
+    height: 42,
+    borderRadius: 21,
     backgroundColor: COLORS.violetTint,
     alignItems: "center",
     justifyContent: "center",
-    marginBottom: 2,
+    marginBottom: 4,
   },
   dropTitle: { fontFamily: FONTS.sansSemi, fontSize: 13, color: COLORS.ink },
-  dropHint: { fontFamily: FONTS.sans, fontSize: 11, color: COLORS.inkSoft, textAlign: "center" },
+  dropTitleSoft: { fontFamily: FONTS.sans, color: COLORS.inkSoft },
+  dropHint: { fontFamily: FONTS.sans, fontSize: 11.5, color: COLORS.inkSoft, textAlign: "center" },
   pickedRow: { flexDirection: "row", alignItems: "center", gap: 6, maxWidth: "100%" },
-  pickedName: { flexShrink: 1, fontFamily: FONTS.sansSemi, fontSize: 12, color: COLORS.violet },
+  pickedName: { flexShrink: 1, fontFamily: FONTS.sansSemi, fontSize: 12.5, color: COLORS.violet },
   pickedSize: { fontFamily: FONTS.sans, fontSize: 11, color: COLORS.inkSoft },
-  btnRow: { flexDirection: "row", gap: 10, marginTop: 18 },
+  btnRow: {
+    flexDirection: "row",
+    justifyContent: "flex-end",
+    alignItems: "center",
+    gap: 10,
+    marginTop: 20,
+  },
   cancelBtn: {
-    flex: 1,
-    borderWidth: 1,
-    borderColor: COLORS.line,
+    backgroundColor: COLORS.paper,
     borderRadius: RADIUS.sm,
+    paddingHorizontal: 18,
     paddingVertical: 11,
     alignItems: "center",
   },
   cancelText: { fontFamily: FONTS.sansSemi, fontSize: 13, color: COLORS.ink },
   submitBtn: {
-    flex: 1.4,
     backgroundColor: COLORS.violet,
     borderRadius: RADIUS.sm,
+    paddingHorizontal: 20,
     paddingVertical: 11,
     alignItems: "center",
     justifyContent: "center",
   },
+  submitBtnMuted: { opacity: 0.6 },
   submitText: { fontFamily: FONTS.sansSemi, fontSize: 13, color: COLORS.paperRaised },
 });

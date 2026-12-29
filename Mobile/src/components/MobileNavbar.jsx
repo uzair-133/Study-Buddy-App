@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { Pressable, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { BookOpen, Menu, X } from "lucide-react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { COLORS, FONTS, FONT_SIZE, RADIUS, SHADOWS } from "../constants/theme";
+import { COLORS, FONTS, FONT_SIZE, RADIUS, SHADOWS, fs } from "../constants/theme";
 import { useResponsive } from "../utils/responsive";
 import FadeInView from "./FadeInView";
 
@@ -145,7 +145,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     ...SHADOWS.xs,
   },
-  logoText: { fontFamily: FONTS.display, fontSize: 19, color: COLORS.ink },
+  logoText: { fontFamily: FONTS.display, fontSize: fs(17.5), color: COLORS.ink },
   menuBtn: { padding: 8, borderRadius: RADIUS.sm },
   tabletNav: { flexDirection: "row", alignItems: "center", gap: 18 },
   tabletLink: { fontFamily: FONTS.sansSemi, fontSize: FONT_SIZE.sm, color: COLORS.inkSoft },

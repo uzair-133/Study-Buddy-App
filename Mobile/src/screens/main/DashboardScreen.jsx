@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
+import { useFocusEffect } from "@react-navigation/native";
 import {
   ActivityIndicator,
   RefreshControl,
@@ -32,7 +33,7 @@ import FadeInView from "../../components/FadeInView";
 import QuizGeneratorCard from "../../components/QuizGeneratorCard";
 import QuizPerformanceCard from "../../components/QuizPerformanceCard";
 import { useResponsive } from "../../utils/responsive";
-import { COLORS, FONTS, RADIUS, SHADOWS, SPACING } from "../../constants/theme";
+import { COLORS, FONTS, RADIUS, SHADOWS, SPACING, fs } from "../../constants/theme";
 
 // 1-to-1 match of Frontend Student.jsx + Welcome.jsx + StatsCard.jsx + MainBento.jsx
 export default function DashboardScreen({ navigation }) {
@@ -99,9 +100,13 @@ export default function DashboardScreen({ navigation }) {
     }
   }, [isTeacher]);
 
-  useEffect(() => {
-    loadData();
-  }, [loadData]);
+  // Reload dashboard subjects, stats, tasks & quiz stats every time Dashboard gains focus
+  useFocusEffect(
+    useCallback(() => {
+      loadData();
+      setRefreshTick((t) => t + 1);
+    }, [loadData])
+  );
 
   useEffect(() => {
     if (!query.trim()) {
@@ -192,6 +197,14 @@ export default function DashboardScreen({ navigation }) {
             placeholderTextColor={COLORS.inkSoft}
             value={query}
             onChangeText={setQuery}
+            returnKeyType="search"
+            onSubmitEditing={() => {
+              if (query.trim()) {
+                const q = query.trim();
+                setQuery("");
+                navigation.navigate("Search", { q, _ts: Date.now() });
+              }
+            }}
           />
           {searchLoading ? (
             <ActivityIndicator size="small" color={COLORS.violet} />
@@ -297,7 +310,7 @@ export default function DashboardScreen({ navigation }) {
         {/* Exact MainBento.jsx — Your Subjects */}
         <View style={styles.sectionHeader}>
           <Text style={styles.sectionTitle}>Your Subjects</Text>
-          <TouchableOpacity onPress={() => navigation.navigate("Subjects")}>
+          <TouchableOpacity onPress={() => navigation.navigate("Subjects", { screen: "SubjectsList" })}>
             <Text style={styles.viewAll}>View all</Text>
           </TouchableOpacity>
         </View>
@@ -321,6 +334,7 @@ export default function DashboardScreen({ navigation }) {
                   onPress={() =>
                     navigation.navigate("Subjects", {
                       screen: "SubjectDetail",
+                      initial: false,
                       params: {
                         subjectId: sub._id,
                         subjectTitle: sub.title,
@@ -353,7 +367,7 @@ export default function DashboardScreen({ navigation }) {
 
         {/* Exact MainBento.jsx — AI Quiz Generator Card (Screenshot 1) */}
         <FadeInView delay={120} distance={16}>
-          <QuizGeneratorCard navigation={navigation} />
+          <QuizGeneratorCard navigation={navigation} refreshTrigger={refreshTick} />
         </FadeInView>
 
         {/* Exact YourStudyPlanner.jsx Bento Card */}
@@ -401,7 +415,7 @@ export default function DashboardScreen({ navigation }) {
 
           <TouchableOpacity
             style={styles.addTaskBtn}
-            onPress={() => navigation.navigate("Planner")}
+            onPress={() => navigation.navigate("Planner", { openAddModal: true })}
           >
             <Plus size={15} color={COLORS.violet} />
             <Text style={styles.addTaskText}>Add Study Task</Text>
@@ -463,7 +477,7 @@ const styles = StyleSheet.create({
   searchInput: {
     flex: 1,
     fontFamily: FONTS.sans,
-    fontSize: 13,
+    fontSize: fs(13.5),
     color: COLORS.ink,
     paddingVertical: 2,
   },
@@ -475,19 +489,19 @@ const styles = StyleSheet.create({
     padding: 10,
     marginBottom: 14,
   },
-  searchEmpty: { fontFamily: FONTS.sans, fontSize: 12, color: COLORS.inkSoft, textAlign: "center", padding: 6 },
+  searchEmpty: { fontFamily: FONTS.sans, fontSize: fs(12), color: COLORS.inkSoft, textAlign: "center", padding: 6 },
   searchItem: { flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 8, paddingHorizontal: 4 },
-  searchItemText: { flex: 1, fontFamily: FONTS.sansSemi, fontSize: 13, color: COLORS.ink },
-  welcomeBlock: { marginBottom: 18 },
-  dashTitle: { fontFamily: FONTS.display, fontSize: 20, color: COLORS.ink },
-  welcomeName: { fontFamily: FONTS.sansSemi, fontSize: 15, color: COLORS.violet, marginTop: 3 },
-  welcomeSub: { fontFamily: FONTS.sans, fontSize: 12, color: COLORS.inkSoft, marginTop: 2 },
+  searchItemText: { flex: 1, fontFamily: FONTS.sansSemi, fontSize: fs(13), color: COLORS.ink },
+  welcomeBlock: { marginBottom: 16 },
+  dashTitle: { fontFamily: FONTS.display, fontSize: fs(18), color: COLORS.ink },
+  welcomeName: { fontFamily: FONTS.sansBold, fontSize: fs(16.5), color: COLORS.violet, marginTop: 3 },
+  welcomeSub: { fontFamily: FONTS.sans, fontSize: fs(12), color: COLORS.inkSoft, marginTop: 2 },
   statsGrid: {
     flexDirection: "row",
     flexWrap: "wrap",
     justifyContent: "space-between",
     gap: 10,
-    marginBottom: 20,
+    marginBottom: 18,
   },
   statCard: {
     backgroundColor: COLORS.paperRaised,
@@ -501,8 +515,8 @@ const styles = StyleSheet.create({
     gap: 8,
     ...SHADOWS.xs,
   },
-  statNum: { fontFamily: FONTS.display, fontSize: 20, color: COLORS.ink },
-  statLabel: { fontFamily: FONTS.sans, fontSize: 12, color: COLORS.inkSoft, marginTop: 2 },
+  statNum: { fontFamily: FONTS.display, fontSize: fs(21), color: COLORS.ink },
+  statLabel: { fontFamily: FONTS.sans, fontSize: fs(13), color: COLORS.inkSoft, marginTop: 2 },
   statIconBox: {
     width: 38,
     height: 38,
@@ -514,51 +528,51 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    marginBottom: 12,
+    marginBottom: 10,
   },
-  sectionTitle: { fontFamily: FONTS.display, fontSize: 16, color: COLORS.ink },
-  viewAll: { fontFamily: FONTS.sansSemi, fontSize: 13, color: COLORS.violet },
-  viewAllSmall: { fontFamily: FONTS.sansSemi, fontSize: 12, color: COLORS.violet },
+  sectionTitle: { fontFamily: FONTS.display, fontSize: fs(15.5), color: COLORS.ink },
+  viewAll: { fontFamily: FONTS.sansSemi, fontSize: fs(13), color: COLORS.violet },
+  viewAllSmall: { fontFamily: FONTS.sansSemi, fontSize: fs(12), color: COLORS.violet },
   emptyCard: {
-    backgroundColor: COLORS.paperRaised,
-    borderRadius: RADIUS.md,
-    padding: 20,
-    borderWidth: 1,
-    borderColor: COLORS.line,
-    alignItems: "center",
-    marginBottom: 18,
-  },
-  emptyText: { fontFamily: FONTS.sans, fontSize: 13, color: COLORS.inkSoft, textAlign: "center" },
-  subjectList: { gap: 10, marginBottom: 18 },
-  subjectCard: {
-    backgroundColor: COLORS.paperRaised,
-    borderRadius: RADIUS.md,
-    padding: 16,
-    borderWidth: 1,
-    borderColor: COLORS.line,
-  },
-  subjectTitle: { fontFamily: FONTS.display, fontSize: 16, color: COLORS.ink },
-  subjectBadge: {
-    alignSelf: "flex-start",
-    paddingHorizontal: 10,
-    paddingVertical: 3,
-    borderRadius: RADIUS.full,
-    marginTop: 10,
-  },
-  subjectBadgeText: { fontFamily: FONTS.sansSemi, fontSize: 11 },
-  plannerCard: {
     backgroundColor: COLORS.paperRaised,
     borderRadius: RADIUS.md,
     padding: 18,
     borderWidth: 1,
     borderColor: COLORS.line,
+    alignItems: "center",
     marginBottom: 18,
+  },
+  emptyText: { fontFamily: FONTS.sans, fontSize: fs(13), color: COLORS.inkSoft, textAlign: "center" },
+  subjectList: { gap: 10, marginBottom: 18 },
+  subjectCard: {
+    backgroundColor: COLORS.paperRaised,
+    borderRadius: RADIUS.md,
+    padding: 14,
+    borderWidth: 1,
+    borderColor: COLORS.line,
+  },
+  subjectTitle: { fontFamily: FONTS.display, fontSize: fs(15.5), color: COLORS.ink },
+  subjectBadge: {
+    alignSelf: "flex-start",
+    paddingHorizontal: 10,
+    paddingVertical: 3,
+    borderRadius: RADIUS.full,
+    marginTop: 8,
+  },
+  subjectBadgeText: { fontFamily: FONTS.sansSemi, fontSize: fs(11) },
+  plannerCard: {
+    backgroundColor: COLORS.paperRaised,
+    borderRadius: RADIUS.md,
+    padding: 16,
+    borderWidth: 1,
+    borderColor: COLORS.line,
+    marginBottom: 16,
   },
   plannerHeader: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    marginBottom: 12,
+    marginBottom: 10,
   },
   plannerIcon: {
     width: 32,
@@ -568,25 +582,25 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  plannerTitle: { fontFamily: FONTS.display, fontSize: 16, color: COLORS.ink },
-  plannerEmpty: { fontFamily: FONTS.sans, fontSize: 12, color: COLORS.inkSoft, textAlign: "center", paddingVertical: 12 },
-  taskRow: { flexDirection: "row", alignItems: "flex-start", gap: 10, paddingVertical: 10 },
+  plannerTitle: { fontFamily: FONTS.display, fontSize: fs(15.5), color: COLORS.ink },
+  plannerEmpty: { fontFamily: FONTS.sans, fontSize: fs(12), color: COLORS.inkSoft, textAlign: "center", paddingVertical: 10 },
+  taskRow: { flexDirection: "row", alignItems: "flex-start", gap: 10, paddingVertical: 9 },
   taskDivider: { borderTopWidth: 1, borderTopColor: COLORS.line },
   datePill: {
     backgroundColor: COLORS.paper,
     borderRadius: 10,
     paddingHorizontal: 10,
-    paddingVertical: 6,
-    minWidth: 52,
+    paddingVertical: 5,
+    minWidth: 50,
     alignItems: "center",
   },
-  datePillText: { fontFamily: FONTS.display, fontSize: 11, color: COLORS.violet },
-  taskTitle: { fontFamily: FONTS.sansSemi, fontSize: 13, color: COLORS.ink, flexShrink: 1 },
+  datePillText: { fontFamily: FONTS.display, fontSize: fs(11), color: COLORS.violet },
+  taskTitle: { fontFamily: FONTS.sansSemi, fontSize: fs(13), color: COLORS.ink, flexShrink: 1 },
   taskCompleted: { textDecorationLine: "line-through", color: COLORS.inkSoft },
-  taskNote: { fontFamily: FONTS.sans, fontSize: 11, color: COLORS.inkSoft, marginTop: 2 },
+  taskNote: { fontFamily: FONTS.sans, fontSize: fs(11.5), color: COLORS.inkSoft, marginTop: 2 },
   addTaskBtn: {
-    marginTop: 12,
-    paddingVertical: 10,
+    marginTop: 10,
+    paddingVertical: 9,
     borderRadius: RADIUS.sm,
     borderWidth: 1,
     borderStyle: "dashed",
@@ -596,11 +610,11 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     gap: 6,
   },
-  addTaskText: { fontFamily: FONTS.sansSemi, fontSize: 12, color: COLORS.violet },
+  addTaskText: { fontFamily: FONTS.sansSemi, fontSize: fs(12), color: COLORS.violet },
   smartPrepCard: {
     backgroundColor: COLORS.violet,
     borderRadius: RADIUS.md,
-    padding: 20,
+    padding: 18,
     overflow: "hidden",
     position: "relative",
   },
@@ -633,14 +647,14 @@ const styles = StyleSheet.create({
     borderRadius: RADIUS.full,
     marginBottom: 8,
   },
-  smartPillText: { fontFamily: FONTS.sansSemi, fontSize: 11, color: COLORS.paperRaised },
-  smartTitle: { fontFamily: FONTS.display, fontSize: 18, color: COLORS.paperRaised },
+  smartPillText: { fontFamily: FONTS.sansSemi, fontSize: fs(11), color: COLORS.paperRaised },
+  smartTitle: { fontFamily: FONTS.display, fontSize: fs(17), color: COLORS.paperRaised },
   smartDesc: {
     fontFamily: FONTS.sans,
-    fontSize: 13,
+    fontSize: fs(12.5),
     color: "rgba(255,255,255,0.85)",
     marginTop: 4,
-    lineHeight: 19,
+    lineHeight: fs(18),
   },
   smartCta: {
     alignSelf: "flex-start",
@@ -648,10 +662,10 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 6,
     backgroundColor: COLORS.paperRaised,
-    paddingHorizontal: 16,
-    paddingVertical: 9,
+    paddingHorizontal: 15,
+    paddingVertical: 8,
     borderRadius: RADIUS.full,
-    marginTop: 14,
+    marginTop: 12,
   },
-  smartCtaText: { fontFamily: FONTS.sansSemi, fontSize: 12, color: COLORS.violet },
+  smartCtaText: { fontFamily: FONTS.sansSemi, fontSize: fs(12), color: COLORS.violet },
 });

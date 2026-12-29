@@ -33,7 +33,7 @@ import FadeInView from "../../components/FadeInView";
 import PressableScale from "../../components/PressableScale";
 import UploadMaterialModal from "../../components/UploadMaterialModal";
 import { useResponsive } from "../../utils/responsive";
-import { COLORS, FONTS, FONT_SIZE, RADIUS, SHADOWS, SPACING } from "../../constants/theme";
+import { COLORS, FONTS, FONT_SIZE, RADIUS, SHADOWS, SPACING, fs } from "../../constants/theme";
 
 const LIMIT = 8;
 
@@ -242,8 +242,11 @@ export default function ChapterDetailScreen({ route, navigation }) {
           </View>
 
           {!isClassSubject ? (
-            <PressableScale style={styles.uploadPrimaryBtn} onPress={() => handleOpenUpload("lecture")}>
-              <Plus size={15} color={COLORS.paperRaised} />
+            <PressableScale
+              style={[styles.uploadPrimaryBtn, isTablet && { width: "auto", alignSelf: "auto" }]}
+              onPress={() => handleOpenUpload("lecture")}
+            >
+              <Plus size={16} color={COLORS.paperRaised} />
               <Text style={styles.uploadPrimaryText}>Upload Material</Text>
             </PressableScale>
           ) : null}
@@ -345,7 +348,7 @@ export default function ChapterDetailScreen({ route, navigation }) {
                         <Icon size={18} color={cat.color} />
                       </View>
                       <View style={{ flex: 1 }}>
-                        <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+                        <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
                           <Text style={styles.catTitle} numberOfLines={1}>
                             {cat.title}
                           </Text>
@@ -353,9 +356,11 @@ export default function ChapterDetailScreen({ route, navigation }) {
                             <Text style={styles.countText}>{catFiles.length}</Text>
                           </View>
                         </View>
-                        <Text style={styles.catDesc} numberOfLines={1}>
-                          {cat.description}
-                        </Text>
+                        {isTablet ? (
+                          <Text style={styles.catDesc} numberOfLines={1}>
+                            {cat.description}
+                          </Text>
+                        ) : null}
                       </View>
                     </View>
 
@@ -373,7 +378,21 @@ export default function ChapterDetailScreen({ route, navigation }) {
 
                   {/* Category Materials */}
                   {catFiles.length === 0 ? (
-                    <Text style={styles.emptyCat}>No files uploaded in this category yet.</Text>
+                    <View style={styles.emptyDashedCard}>
+                      <Text style={styles.emptyCatText}>
+                        No files uploaded in <Text style={styles.emptyCatBold}>{cat.title}</Text> yet.
+                      </Text>
+                      {!isClassSubject ? (
+                        <TouchableOpacity
+                          style={styles.addFirstBtn}
+                          onPress={() => handleOpenUpload(cat.id)}
+                          activeOpacity={0.8}
+                        >
+                          <Plus size={14} color={COLORS.violet} />
+                          <Text style={styles.addFirstText}>Add First File</Text>
+                        </TouchableOpacity>
+                      ) : null}
+                    </View>
                   ) : (
                     <View style={{ gap: 10 }}>
                       {catFiles.map((file) => (
@@ -489,13 +508,13 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: COLORS.paper },
   scrollContent: { paddingTop: SPACING.md, paddingBottom: 36 },
   backRow: { flexDirection: "row", alignItems: "center", gap: 6, marginBottom: 10 },
-  backText: { fontFamily: FONTS.sansSemi, fontSize: 12, color: COLORS.violet },
+  backText: { fontFamily: FONTS.sansSemi, fontSize: fs(12), color: COLORS.violet },
   headerBlock: {
     gap: 12,
-    paddingBottom: 16,
+    paddingBottom: 14,
     borderBottomWidth: 1,
     borderBottomColor: COLORS.line,
-    marginBottom: 18,
+    marginBottom: 16,
   },
   headerBlockTablet: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   titleRow: { flexDirection: "row", alignItems: "center", gap: 10 },
@@ -504,20 +523,20 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     backgroundColor: COLORS.violetTint,
   },
-  title: { flex: 1, fontFamily: FONTS.display, fontSize: 21, color: COLORS.ink },
-  subtitle: { fontFamily: FONTS.sans, fontSize: 12, color: COLORS.inkSoft, marginTop: 4 },
+  title: { flex: 1, fontFamily: FONTS.display, fontSize: fs(19), color: COLORS.ink },
+  subtitle: { fontFamily: FONTS.sans, fontSize: fs(12), color: COLORS.inkSoft, marginTop: 4 },
   uploadPrimaryBtn: {
-    alignSelf: "flex-start",
+    width: "100%",
     flexDirection: "row",
     alignItems: "center",
-    gap: 6,
+    gap: 8,
     backgroundColor: COLORS.violet,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
+    paddingHorizontal: 15,
+    paddingVertical: 11,
     borderRadius: RADIUS.sm,
     ...SHADOWS.xs,
   },
-  uploadPrimaryText: { fontFamily: FONTS.sansSemi, fontSize: 12, color: COLORS.paperRaised },
+  uploadPrimaryText: { fontFamily: FONTS.sansSemi, fontSize: fs(12.5), color: COLORS.paperRaised },
 
   // AI Summary Card
   summaryCard: {
@@ -585,49 +604,79 @@ const styles = StyleSheet.create({
   retryBtn: { flexDirection: "row", alignItems: "center", gap: 4, marginLeft: 10 },
   retryText: { fontFamily: FONTS.sansBold, fontSize: 12, color: COLORS.coral },
 
-  // Category sections
+  // Category sections (exact match of Frontend StudentChapterDetail screenshot)
   catSection: {
-    backgroundColor: "rgba(255, 255, 255, 0.55)",
+    backgroundColor: "rgba(255, 255, 255, 0.35)",
     borderWidth: 1,
     borderColor: COLORS.line,
     borderRadius: RADIUS.md,
-    padding: 14,
+    padding: 18,
   },
   catHeader: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
     gap: 8,
-    paddingBottom: 12,
+    paddingBottom: 14,
     borderBottomWidth: 1,
-    borderBottomColor: COLORS.line,
-    marginBottom: 12,
+    borderBottomColor: "rgba(220, 213, 240, 0.6)",
+    marginBottom: 14,
   },
-  catIconBox: { width: 36, height: 36, borderRadius: 10, alignItems: "center", justifyContent: "center" },
-  catTitle: { fontFamily: FONTS.display, fontSize: 15, color: COLORS.ink, flexShrink: 1 },
+  catIconBox: { width: 38, height: 38, borderRadius: 11, alignItems: "center", justifyContent: "center" },
+  catTitle: { fontFamily: FONTS.display, fontSize: fs(15), color: COLORS.ink, flexShrink: 1 },
   countPill: {
     backgroundColor: COLORS.paper,
     borderWidth: 1,
     borderColor: COLORS.line,
     borderRadius: RADIUS.full,
+    minWidth: 24,
     paddingHorizontal: 7,
-    paddingVertical: 1,
+    paddingVertical: 1.5,
+    alignItems: "center",
   },
-  countText: { fontFamily: FONTS.sansSemi, fontSize: 11, color: COLORS.inkSoft },
-  catDesc: { fontFamily: FONTS.sans, fontSize: 11, color: COLORS.inkSoft, marginTop: 2 },
+  countText: { fontFamily: FONTS.sansSemi, fontSize: fs(11.5), color: COLORS.inkSoft },
+  catDesc: { fontFamily: FONTS.sans, fontSize: fs(11), color: COLORS.inkSoft, marginTop: 2 },
   catUploadBtn: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 4,
+    gap: 5,
     backgroundColor: COLORS.paperRaised,
     borderWidth: 1,
     borderColor: COLORS.line,
-    borderRadius: 8,
-    paddingHorizontal: 10,
+    borderRadius: 10,
+    paddingHorizontal: 11,
     paddingVertical: 6,
+    ...SHADOWS.xs,
   },
-  catUploadText: { fontFamily: FONTS.sansSemi, fontSize: 12, color: COLORS.ink },
-  emptyCat: { fontFamily: FONTS.sans, fontSize: 12, color: COLORS.inkSoft, paddingVertical: 6 },
+  catUploadText: { fontFamily: FONTS.sansSemi, fontSize: fs(12), color: COLORS.ink },
+  emptyDashedCard: {
+    backgroundColor: "rgba(255, 255, 255, 0.65)",
+    borderWidth: 1.2,
+    borderStyle: "dashed",
+    borderColor: COLORS.line,
+    borderRadius: RADIUS.sm,
+    paddingVertical: 20,
+    paddingHorizontal: 14,
+    alignItems: "center",
+    gap: 10,
+  },
+  emptyCatText: {
+    fontFamily: FONTS.sans,
+    fontSize: fs(12.5),
+    color: COLORS.inkSoft,
+    textAlign: "center",
+  },
+  emptyCatBold: { fontFamily: FONTS.sansSemi, color: COLORS.ink },
+  addFirstBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    backgroundColor: COLORS.violetTint,
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+    borderRadius: 10,
+  },
+  addFirstText: { fontFamily: FONTS.sansSemi, fontSize: fs(12), color: COLORS.violet },
 
   // MaterialFile card
   fileCard: {

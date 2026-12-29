@@ -73,7 +73,12 @@ export default function AddChapterModal({ visible, subjectId, onClose, onChapter
             <TouchableOpacity style={styles.cancelBtn} onPress={handleClose} disabled={loading}>
               <Text style={styles.cancelText}>Cancel</Text>
             </TouchableOpacity>
-            <PressableScale style={styles.saveBtn} onPress={handleSubmit} disabled={loading}>
+            <PressableScale
+              containerStyle={{ flex: 1 }}
+              style={styles.saveBtn}
+              onPress={handleSubmit}
+              disabled={loading}
+            >
               {loading ? (
                 <ActivityIndicator size="small" color={COLORS.paperRaised} />
               ) : (
@@ -111,18 +116,22 @@ const styles = StyleSheet.create({
   btnRow: { flexDirection: "row", gap: 10, marginTop: 4 },
   cancelBtn: {
     flex: 1,
+    minHeight: 44,
     borderWidth: 1,
     borderColor: COLORS.line,
     borderRadius: RADIUS.sm,
     paddingVertical: 11,
     alignItems: "center",
+    justifyContent: "center",
   },
   cancelText: { fontFamily: FONTS.sansSemi, fontSize: FONT_SIZE.sm, color: COLORS.ink },
   saveBtn: {
-    flex: 1,
+    width: "100%",
+    minHeight: 44,
     backgroundColor: COLORS.violet,
     borderRadius: RADIUS.sm,
     paddingVertical: 11,
+    paddingHorizontal: 16,
     alignItems: "center",
     justifyContent: "center",
   },

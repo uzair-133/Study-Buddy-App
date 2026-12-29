@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
+import { useFocusEffect } from "@react-navigation/native";
 import {
   ActivityIndicator,
   Alert,
@@ -17,7 +18,7 @@ import FadeInView from "../../components/FadeInView";
 import PressableScale from "../../components/PressableScale";
 import AddSubjectModal from "../../components/AddSubjectModal";
 import { useResponsive } from "../../utils/responsive";
-import { COLORS, FONTS, FONT_SIZE, RADIUS, SHADOWS, SPACING } from "../../constants/theme";
+import { COLORS, FONTS, FONT_SIZE, RADIUS, SHADOWS, SPACING, fs } from "../../constants/theme";
 
 const LIMIT = 6;
 
@@ -121,10 +122,11 @@ export default function SubjectsScreen({ navigation }) {
     }
   }, [currentPage]);
 
-  useEffect(() => {
-    setLoading(true);
-    fetchSubjects(currentPage);
-  }, [currentPage, fetchSubjects]);
+  useFocusEffect(
+    useCallback(() => {
+      fetchSubjects(currentPage);
+    }, [currentPage, fetchSubjects])
+  );
 
   const handleSubjectAdded = () => {
     setModalOpen(false);
@@ -298,34 +300,34 @@ const styles = StyleSheet.create({
   scrollContent: { paddingTop: SPACING.md, paddingBottom: 32 },
   headerRow: { gap: 12, marginBottom: 18 },
   headerRowTablet: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  title: { fontFamily: FONTS.display, fontSize: 22, color: COLORS.ink },
-  subtitle: { fontFamily: FONTS.sans, fontSize: 13, color: COLORS.inkSoft, marginTop: 3, lineHeight: 19 },
+  title: { fontFamily: FONTS.display, fontSize: fs(20), color: COLORS.ink },
+  subtitle: { fontFamily: FONTS.sans, fontSize: fs(12.5), color: COLORS.inkSoft, marginTop: 3, lineHeight: fs(18) },
   addBtn: {
     alignSelf: "flex-start",
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
     backgroundColor: COLORS.violet,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
+    paddingHorizontal: 13,
+    paddingVertical: 9,
     borderRadius: RADIUS.sm,
     ...SHADOWS.xs,
   },
-  addBtnText: { fontFamily: FONTS.sansSemi, fontSize: 13, color: COLORS.paperRaised },
-  errorText: { fontFamily: FONTS.sansMedium, fontSize: 13, color: COLORS.coral, marginTop: 12 },
+  addBtnText: { fontFamily: FONTS.sansSemi, fontSize: fs(12.5), color: COLORS.paperRaised },
+  errorText: { fontFamily: FONTS.sansMedium, fontSize: fs(12.5), color: COLORS.coral, marginTop: 12 },
   grid: { gap: 12 },
   gridTablet: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between" },
   gridHalf: { width: "48.5%" },
   card: {
     backgroundColor: COLORS.paperRaised,
     borderRadius: RADIUS.sm,
-    padding: 18,
+    padding: 16,
     borderWidth: 1,
     borderColor: COLORS.line,
     ...SHADOWS.xs,
   },
   cardTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
-  cardTitle: { flex: 1, fontFamily: FONTS.display, fontSize: 16, color: COLORS.ink },
+  cardTitle: { flex: 1, fontFamily: FONTS.display, fontSize: fs(15.5), color: COLORS.ink },
   menuBtn: { padding: 4 },
   popupMenu: {
     position: "absolute",
@@ -342,16 +344,16 @@ const styles = StyleSheet.create({
   },
   popupDelete: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 10, paddingVertical: 8 },
   popupDeleteText: { fontFamily: FONTS.sansSemi, fontSize: 13, color: COLORS.coral },
-  countsText: { fontFamily: FONTS.sans, fontSize: 13, color: COLORS.inkSoft, marginTop: 4 },
+  countsText: { fontFamily: FONTS.sans, fontSize: fs(12.5), color: COLORS.inkSoft, marginTop: 4 },
   badge: {
     alignSelf: "flex-start",
     backgroundColor: COLORS.violetTint,
-    paddingHorizontal: 12,
+    paddingHorizontal: 11,
     paddingVertical: 4,
     borderRadius: RADIUS.full,
-    marginTop: 10,
+    marginTop: 9,
   },
-  badgeText: { fontFamily: FONTS.sansBold, fontSize: 11, color: COLORS.violet },
+  badgeText: { fontFamily: FONTS.sansBold, fontSize: fs(11), color: COLORS.violet },
   paginationRow: {
     flexDirection: "row",
     alignItems: "center",

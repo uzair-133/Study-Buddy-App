@@ -18,7 +18,7 @@ import {
   Sparkles,
   Zap,
 } from "lucide-react-native";
-import { COLORS, FONTS, FONT_SIZE, RADIUS, SHADOWS } from "../../constants/theme";
+import { COLORS, FONTS, FONT_SIZE, RADIUS, SHADOWS, fs } from "../../constants/theme";
 import { useResponsive } from "../../utils/responsive";
 import MobileNavbar from "../../components/MobileNavbar";
 import SiteFooter from "../../components/SiteFooter";
@@ -245,8 +245,8 @@ export default function LandingScreen({ navigation, route }) {
               style={[
                 styles.heroTitle,
                 {
-                  fontSize: isTablet ? 44 : isSmallPhone ? 30 : 34,
-                  lineHeight: isTablet ? 51 : isSmallPhone ? 36 : 40,
+                  fontSize: scaleFont(isTablet ? 44 : 33),
+                  lineHeight: Math.round(scaleFont(isTablet ? 44 : 33) * 1.18),
                 },
               ]}
             >
@@ -541,8 +541,8 @@ const styles = StyleSheet.create({
   heroPara: {
     paddingTop: 14,
     fontFamily: FONTS.sans,
-    fontSize: 14,
-    lineHeight: 22,
+    fontSize: fs(13.5),
+    lineHeight: fs(21),
     color: COLORS.inkSoft,
   },
   heroBtnRow: {
@@ -705,15 +705,15 @@ const styles = StyleSheet.create({
   cardHeading: {
     paddingTop: 2,
     fontFamily: FONTS.display,
-    fontSize: 18,
+    fontSize: fs(17),
     color: COLORS.ink,
   },
   cardPara: {
     paddingTop: 10,
     paddingBottom: 2,
     fontFamily: FONTS.sans,
-    fontSize: 13.5,
-    lineHeight: 21,
+    fontSize: fs(13),
+    lineHeight: fs(20),
     color: COLORS.inkSoft,
   },
   stepCircle: {

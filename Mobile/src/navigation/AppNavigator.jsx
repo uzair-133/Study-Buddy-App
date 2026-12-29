@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BookOpen, CalendarCheck, Home, Sparkles } from "lucide-react-native";
 
 import { useAuth } from "../context/AuthContext";
-import { COLORS, FONTS, RADIUS, SHADOWS } from "../constants/theme";
+import { COLORS, FONTS, RADIUS, SHADOWS, fs } from "../constants/theme";
 
 import LandingScreen from "../screens/auth/LandingScreen";
 import LoginScreen from "../screens/auth/LoginScreen";
@@ -23,6 +23,7 @@ import ClassesScreen from "../screens/main/ClassesScreen";
 import QuizScreen from "../screens/main/QuizScreen";
 import PlannerScreen from "../screens/main/PlannerScreen";
 import ProfileScreen from "../screens/main/ProfileScreen";
+import SearchScreen from "../screens/main/SearchScreen";
 
 const AuthStack = createNativeStackNavigator();
 const SubjectsStackNav = createNativeStackNavigator();
@@ -60,8 +61,12 @@ function CustomTabBar({ state, navigation }) {
               target: state.routes.find((r) => r.name === tab.name)?.key,
               canPreventDefault: true,
             });
-            if (!isFocused && !event.defaultPrevented) {
-              navigation.navigate(tab.name);
+            if (!event.defaultPrevented) {
+              if (tab.name === "Subjects") {
+                navigation.navigate("Subjects", { screen: "SubjectsList" });
+              } else if (!isFocused) {
+                navigation.navigate(tab.name);
+              }
             }
           };
 
@@ -117,6 +122,7 @@ function MainTabs() {
       <Tab.Screen name="Planner" component={PlannerScreen} />
       {/* Accessible via Sidebar Drawer */}
       <Tab.Screen name="Classes" component={ClassesScreen} />
+      <Tab.Screen name="Search" component={SearchScreen} />
       <Tab.Screen name="Profile" component={ProfileScreen} />
     </Tab.Navigator>
   );
@@ -187,8 +193,8 @@ const styles = StyleSheet.create({
   },
   tabLabel: {
     fontFamily: FONTS.sansMedium,
-    fontSize: 11,
-    lineHeight: 15,
+    fontSize: fs(11),
+    lineHeight: fs(15),
     includeFontPadding: false,
     color: COLORS.inkSoft,
   },

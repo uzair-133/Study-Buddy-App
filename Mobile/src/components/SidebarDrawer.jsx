@@ -11,6 +11,7 @@ import {
   Text,
   TouchableOpacity,
   View,
+  useWindowDimensions,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import {
@@ -26,38 +27,39 @@ import {
   Zap,
 } from "lucide-react-native";
 import { useAuth } from "../context/AuthContext";
-import { COLORS, FONTS, RADIUS, SHADOWS } from "../constants/theme";
+import { COLORS, FONTS, RADIUS, SHADOWS, fs } from "../constants/theme";
 
-const DRAWER_WIDTH = 285;
-
-// 1-to-1 match of Frontend StudentSideBar / TeacherSideBar mobile drawer
+// 1-to-1 match of Frontend StudentSideBar / TeacherSideBar mobile drawer (w-64 = 256px)
 export default function SidebarDrawer({ visible, onClose, navigation, activeRoute = "Home" }) {
   const { user, logout } = useAuth();
+  const { width } = useWindowDimensions();
+  const drawerWidth = Math.min(256, Math.round(width * 0.78));
   const isTeacher = user?.role === "teacher";
 
-  const slideX = useRef(new Animated.Value(-DRAWER_WIDTH)).current;
+  const slideX = useRef(new Animated.Value(-260)).current;
   const backdropOpacity = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
     if (visible) {
+      slideX.setValue(-drawerWidth);
       Animated.parallel([
         Animated.timing(slideX, {
           toValue: 0,
-          duration: 260,
+          duration: 240,
           easing: Easing.out(Easing.cubic),
           useNativeDriver: true,
         }),
         Animated.timing(backdropOpacity, {
           toValue: 1,
-          duration: 220,
+          duration: 200,
           useNativeDriver: true,
         }),
       ]).start();
     } else {
-      slideX.setValue(-DRAWER_WIDTH);
+      slideX.setValue(-drawerWidth);
       backdropOpacity.setValue(0);
     }
-  }, [visible, slideX, backdropOpacity]);
+  }, [visible, drawerWidth, slideX, backdropOpacity]);
 
   const navItems = [
     { label: "Dashboard", route: "Home", icon: LayoutGrid },
@@ -66,13 +68,17 @@ export default function SidebarDrawer({ visible, onClose, navigation, activeRout
     { label: "Study Planner", route: "Planner", icon: Calendar },
     { label: "Quiz Generator", route: "AI Quiz", icon: CircleQuestionMark },
     { label: "Smart Prep", route: "AI Quiz", icon: Zap, key: "smart-prep" },
-    { label: "Search", route: "Home", icon: Search, key: "search" },
+    { label: "Search", route: "Search", icon: Search },
   ];
 
   const handleNavigate = (route) => {
     onClose();
     if (navigation && route) {
-      navigation.navigate(route);
+      if (route === "Subjects") {
+        navigation.navigate("Subjects", { screen: "SubjectsList" });
+      } else {
+        navigation.navigate(route);
+      }
     }
   };
 
@@ -84,12 +90,7 @@ export default function SidebarDrawer({ visible, onClose, navigation, activeRout
     ]);
   };
 
-  const initials = (user?.name || "U")
-    .split(" ")
-    .map((p) => p[0])
-    .join("")
-    .slice(0, 2)
-    .toUpperCase();
+  const initial = (user?.name || "U").charAt(0).toUpperCase();
 
   return (
     <Modal visible={visible} transparent animationType="none" onRequestClose={onClose}>
@@ -98,17 +99,19 @@ export default function SidebarDrawer({ visible, onClose, navigation, activeRout
           <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />
         </Animated.View>
 
-        <Animated.View style={[styles.drawer, { transform: [{ translateX: slideX }] }]}>
+        <Animated.View
+          style={[styles.drawer, { width: drawerWidth, transform: [{ translateX: slideX }] }]}
+        >
           <SafeAreaView style={styles.drawerSafe} edges={["top", "bottom"]}>
-            {/* Header */}
+            {/* Header matching StudentSideBar (text-lg font-display font-semibold) */}
             <View style={styles.header}>
               <Text style={styles.brand}>StowRack Study</Text>
               <TouchableOpacity onPress={onClose} style={styles.closeBtn} activeOpacity={0.7}>
-                <X size={20} color={COLORS.inkSoft} />
+                <X size={18} color={COLORS.inkSoft} />
               </TouchableOpacity>
             </View>
 
-            {/* Menu items */}
+            {/* Menu items matching px-3 py-2 gap-2.5 text-sm font-semibold */}
             <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollContent}>
               {navItems.map((item) => {
                 const Icon = item.icon;
@@ -120,8 +123,11 @@ export default function SidebarDrawer({ visible, onClose, navigation, activeRout
                     onPress={() => handleNavigate(item.route)}
                     activeOpacity={0.75}
                   >
-                    <Icon size={19} color={isActive ? COLORS.violet : COLORS.inkSoft} />
-                    <Text style={[styles.navText, isActive && styles.navTextActive]}>
+                    <Icon size={17} color={isActive ? COLORS.violet : COLORS.inkSoft} />
+                    <Text
+                      style={[styles.navText, isActive && styles.navTextActive]}
+                      numberOfLines={1}
+                    >
                       {item.label}
                     </Text>
                   </TouchableOpacity>
@@ -135,19 +141,19 @@ export default function SidebarDrawer({ visible, onClose, navigation, activeRout
                 onPress={() => handleNavigate("Profile")}
                 activeOpacity={0.75}
               >
-                <Settings size={19} color={activeRoute === "Profile" ? COLORS.violet : COLORS.inkSoft} />
+                <Settings size={17} color={activeRoute === "Profile" ? COLORS.violet : COLORS.inkSoft} />
                 <Text style={[styles.navText, activeRoute === "Profile" && styles.navTextActive]}>
                   Setting
                 </Text>
               </TouchableOpacity>
 
               <TouchableOpacity style={styles.navRow} onPress={handleLogout} activeOpacity={0.75}>
-                <LogOut size={19} color={COLORS.inkSoft} />
+                <LogOut size={17} color={COLORS.inkSoft} />
                 <Text style={styles.navText}>Logout</Text>
               </TouchableOpacity>
             </ScrollView>
 
-            {/* Bottom user card */}
+            {/* Bottom user card matching w-9 h-9 avatar + text-sm name + text-xs role */}
             <TouchableOpacity
               style={styles.userFooter}
               onPress={() => handleNavigate("Profile")}
@@ -157,7 +163,7 @@ export default function SidebarDrawer({ visible, onClose, navigation, activeRout
                 <Image source={{ uri: user.profileImage }} style={styles.avatarImg} />
               ) : (
                 <View style={styles.avatarFallback}>
-                  <Text style={styles.avatarInitials}>{initials}</Text>
+                  <Text style={styles.avatarInitials}>{initial}</Text>
                 </View>
               )}
               <View style={{ flex: 1 }}>
@@ -180,12 +186,13 @@ const styles = StyleSheet.create({
   overlayWrap: { flex: 1, flexDirection: "row" },
   backdrop: {
     ...StyleSheet.absoluteFillObject,
-    backgroundColor: "rgba(36, 27, 58, 0.38)",
+    backgroundColor: "rgba(0, 0, 0, 0.38)",
   },
   drawer: {
-    width: DRAWER_WIDTH,
     height: "100%",
     backgroundColor: COLORS.paperRaised,
+    paddingHorizontal: 14,
+    paddingVertical: 6,
     ...SHADOWS.xl,
   },
   drawerSafe: { flex: 1 },
@@ -193,54 +200,55 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingHorizontal: 20,
-    paddingVertical: 16,
+    paddingHorizontal: 6,
+    paddingVertical: 10,
     borderBottomWidth: 1,
-    borderBottomColor: COLORS.line,
+    borderBottomColor: "#F3F4F6",
   },
-  brand: { fontFamily: FONTS.display, fontSize: 20, color: COLORS.ink },
+  brand: { fontFamily: FONTS.display, fontSize: fs(17), color: COLORS.ink },
   closeBtn: { padding: 4 },
   scroll: { flex: 1 },
-  scrollContent: { paddingHorizontal: 14, paddingVertical: 14, gap: 4 },
+  scrollContent: { paddingTop: 12, paddingBottom: 12, gap: 2 },
   navRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 13,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    borderRadius: RADIUS.md,
+    gap: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 9,
+    borderRadius: RADIUS.sm,
   },
   navRowActive: { backgroundColor: COLORS.violetTint },
-  navText: { fontFamily: FONTS.sansMedium, fontSize: 15, color: COLORS.inkSoft },
-  navTextActive: { fontFamily: FONTS.sansSemi, color: COLORS.violet },
+  navText: { fontFamily: FONTS.sansSemi, fontSize: fs(13.5), color: COLORS.inkSoft },
+  navTextActive: { fontFamily: FONTS.sansBold, color: COLORS.violet },
   sectionLabel: {
-    fontFamily: FONTS.sansSemi,
-    fontSize: 11,
-    letterSpacing: 0.8,
+    fontFamily: FONTS.sansBold,
+    fontSize: fs(11),
+    letterSpacing: 0.7,
     color: COLORS.inkSoft,
-    paddingHorizontal: 14,
-    marginTop: 16,
-    marginBottom: 6,
+    paddingHorizontal: 12,
+    paddingTop: 14,
+    paddingBottom: 4,
   },
   userFooter: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 12,
-    paddingHorizontal: 18,
-    paddingVertical: 14,
+    gap: 10,
+    paddingTop: 10,
+    paddingBottom: 8,
+    paddingHorizontal: 4,
     borderTopWidth: 1,
-    borderTopColor: COLORS.line,
+    borderTopColor: "#E5E7EB",
   },
-  avatarImg: { width: 42, height: 42, borderRadius: 21 },
+  avatarImg: { width: 34, height: 34, borderRadius: 17 },
   avatarFallback: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
-    backgroundColor: COLORS.violetTint,
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: COLORS.violet,
     alignItems: "center",
     justifyContent: "center",
   },
-  avatarInitials: { fontFamily: FONTS.sansBold, fontSize: 15, color: COLORS.violet },
-  userName: { fontFamily: FONTS.display, fontSize: 15, color: COLORS.ink },
-  userRole: { fontFamily: FONTS.sans, fontSize: 12, color: COLORS.inkSoft, marginTop: 1 },
+  avatarInitials: { fontFamily: FONTS.sansSemi, fontSize: fs(13), color: COLORS.paperRaised },
+  userName: { fontFamily: FONTS.display, fontSize: fs(13.5), color: COLORS.ink },
+  userRole: { fontFamily: FONTS.sans, fontSize: fs(11.5), color: COLORS.inkSoft },
 });

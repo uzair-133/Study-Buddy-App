@@ -12,7 +12,7 @@ import {
 } from "react-native";
 import { ArrowRight, ChevronDown, Sparkles, X } from "lucide-react-native";
 import api from "../api/axios";
-import { COLORS, FONTS, RADIUS, SHADOWS } from "../constants/theme";
+import { COLORS, FONTS, RADIUS, SHADOWS, fs } from "../constants/theme";
 
 const DIFFICULTIES = [
   { label: "Easy", value: "easy" },
@@ -33,7 +33,7 @@ const QUESTION_COUNTS = [
 ];
 
 // 1-to-1 match of Frontend/src/Components/dashboard/student/YourQuiz.jsx
-export default function QuizGeneratorCard({ navigation }) {
+export default function QuizGeneratorCard({ navigation, refreshTrigger = 0 }) {
   const [subjects, setSubjects] = useState([]);
   const [chapters, setChapters] = useState([]);
   const [selectedSubject, setSelectedSubject] = useState(null);
@@ -55,7 +55,7 @@ export default function QuizGeneratorCard({ navigation }) {
         setSubjects(Array.isArray(list) ? list : []);
       })
       .catch(() => {});
-  }, []);
+  }, [refreshTrigger]);
 
   useEffect(() => {
     if (!selectedSubject?._id) {
@@ -287,22 +287,22 @@ const styles = StyleSheet.create({
     ...SHADOWS.xs,
   },
   headerRow: { flexDirection: "row", alignItems: "center", gap: 8 },
-  title: { fontFamily: FONTS.display, fontSize: 20, color: COLORS.ink },
+  title: { fontFamily: FONTS.display, fontSize: fs(18), color: COLORS.ink },
   openLinkRow: {
     flexDirection: "row",
     alignItems: "center",
     gap: 5,
-    marginTop: 10,
-    marginBottom: 12,
+    marginTop: 8,
+    marginBottom: 10,
     alignSelf: "flex-start",
   },
-  openLink: { fontFamily: FONTS.display, fontSize: 13, color: COLORS.violet },
+  openLink: { fontFamily: FONTS.display, fontSize: fs(12.5), color: COLORS.violet },
   desc: {
     fontFamily: FONTS.sans,
-    fontSize: 13,
-    lineHeight: 20,
+    fontSize: fs(12.5),
+    lineHeight: fs(19),
     color: COLORS.inkSoft,
-    marginBottom: 16,
+    marginBottom: 14,
   },
   selectPill: {
     flexDirection: "row",
@@ -312,27 +312,27 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: COLORS.line,
     borderRadius: RADIUS.full,
-    paddingHorizontal: 16,
-    paddingVertical: 11,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
     marginBottom: 10,
     gap: 8,
   },
   disabledPill: { opacity: 0.6 },
-  selectText: { flex: 1, fontFamily: FONTS.sansMedium, fontSize: 13, color: COLORS.ink },
+  selectText: { flex: 1, fontFamily: FONTS.sansSemi, fontSize: fs(12.5), color: COLORS.ink },
   placeholder: { color: COLORS.inkSoft },
-  inlineRow: { flexDirection: "row", gap: 10, marginBottom: 16 },
+  inlineRow: { flexDirection: "row", flexWrap: "wrap", gap: 10, marginBottom: 14 },
   generateBtn: {
     alignSelf: "flex-start",
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
     backgroundColor: COLORS.violet,
-    paddingHorizontal: 22,
-    paddingVertical: 13,
+    paddingHorizontal: 20,
+    paddingVertical: 12,
     borderRadius: RADIUS.full,
     ...SHADOWS.sm,
   },
-  generateText: { fontFamily: FONTS.sansSemi, fontSize: 14, color: COLORS.paperRaised },
+  generateText: { fontFamily: FONTS.sansSemi, fontSize: fs(13), color: COLORS.paperRaised },
   modalBackdrop: {
     flex: 1,
     backgroundColor: "rgba(36, 27, 58, 0.4)",
@@ -351,12 +351,12 @@ const styles = StyleSheet.create({
     alignItems: "center",
     marginBottom: 12,
   },
-  modalTitle: { fontFamily: FONTS.display, fontSize: 18, color: COLORS.ink },
-  modalEmpty: { fontFamily: FONTS.sans, fontSize: 13, color: COLORS.inkSoft, paddingVertical: 16, textAlign: "center" },
+  modalTitle: { fontFamily: FONTS.display, fontSize: fs(17), color: COLORS.ink },
+  modalEmpty: { fontFamily: FONTS.sans, fontSize: fs(12.5), color: COLORS.inkSoft, paddingVertical: 16, textAlign: "center" },
   modalOption: {
-    paddingVertical: 13,
+    paddingVertical: 12,
     borderBottomWidth: 1,
     borderBottomColor: COLORS.line,
   },
-  modalOptionText: { fontFamily: FONTS.sansSemi, fontSize: 14, color: COLORS.ink },
+  modalOptionText: { fontFamily: FONTS.sansSemi, fontSize: fs(13.5), color: COLORS.ink },
 });

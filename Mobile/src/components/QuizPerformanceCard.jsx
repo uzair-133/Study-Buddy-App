@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 import { TrendingUp, Trophy } from "lucide-react-native";
 import api from "../api/axios";
-import { COLORS, FONTS, RADIUS, SHADOWS } from "../constants/theme";
+import { COLORS, FONTS, RADIUS, SHADOWS, fs } from "../constants/theme";
 
 // 1-to-1 match of Frontend/src/Components/dashboard/student/QuizPerformanceCard.jsx
 export default function QuizPerformanceCard({ refreshTrigger = 0 }) {
@@ -125,24 +125,24 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  title: { fontFamily: FONTS.display, fontSize: 18, color: COLORS.ink, flexShrink: 1 },
+  title: { fontFamily: FONTS.display, fontSize: fs(16), color: COLORS.ink, flexShrink: 1 },
   pctBadge: {
     backgroundColor: COLORS.violetTint,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
+    paddingHorizontal: 11,
+    paddingVertical: 5,
     borderRadius: RADIUS.full,
   },
-  pctText: { fontFamily: FONTS.sansMedium, fontSize: 12, color: COLORS.violet },
-  emptyText: { fontFamily: FONTS.sans, fontSize: 13, color: COLORS.inkSoft, paddingVertical: 8 },
-  progressSection: { marginBottom: 16 },
+  pctText: { fontFamily: FONTS.sansSemi, fontSize: fs(11.5), color: COLORS.violet },
+  emptyText: { fontFamily: FONTS.sans, fontSize: fs(13), color: COLORS.inkSoft, paddingVertical: 8 },
+  progressSection: { marginBottom: 14 },
   progressLabels: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    marginBottom: 8,
+    marginBottom: 6,
   },
-  progressLabel: { fontFamily: FONTS.sans, fontSize: 13, color: COLORS.inkSoft },
-  progressCount: { fontFamily: FONTS.sansSemi, fontSize: 13, color: COLORS.ink },
+  progressLabel: { fontFamily: FONTS.sans, fontSize: fs(12), color: COLORS.inkSoft },
+  progressCount: { fontFamily: FONTS.sansSemi, fontSize: fs(12), color: COLORS.ink },
   progressTrack: {
     width: "100%",
     height: 8,
@@ -160,12 +160,12 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: "rgba(241, 238, 251, 0.7)",
     borderRadius: RADIUS.md,
-    paddingVertical: 14,
-    paddingHorizontal: 8,
+    paddingVertical: 12,
+    paddingHorizontal: 6,
     alignItems: "center",
     justifyContent: "center",
   },
   miniLabelRow: { flexDirection: "row", alignItems: "center", gap: 4 },
-  miniLabel: { fontFamily: FONTS.sansMedium, fontSize: 12 },
-  miniValue: { fontFamily: FONTS.display, fontSize: 22, color: COLORS.ink, marginTop: 6 },
+  miniLabel: { fontFamily: FONTS.sansSemi, fontSize: fs(11.5) },
+  miniValue: { fontFamily: FONTS.display, fontSize: fs(19), color: COLORS.ink, marginTop: 4 },
 });
