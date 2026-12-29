@@ -1,6 +1,6 @@
 # StudyBuddy - AI-Powered Learning Management System
 
-Live Application: [https://studyb13.netlify.app](https://studyb13.netlify.app/)
+Live Application: [https://stowrackstudy.netlify.app/](https://stowrackstudy.netlify.app/)
 
 StudyBuddy is a full-stack educational management platform designed for students, teachers, and administrators. The application facilitates classroom management, study material distribution, task scheduling, and on-demand academic evaluations powered by Google Gemini API. The backend is architected for scalability and security, utilizing Redis caching, MongoDB aggregation pipelines, memory-safe file streaming, and role-based access control.
 
