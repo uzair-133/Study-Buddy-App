@@ -34,6 +34,12 @@
     ],
     "web": {
       "favicon": "./assets/favicon.png"
-    }
+    },
+    "extra": {
+      "eas": {
+        "projectId": "31723576-0fbb-479b-8ccc-20635258cb25"
+      }
+    },
+    "owner": "uzair-133"
   }
 }

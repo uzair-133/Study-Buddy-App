@@ -3,7 +3,7 @@ const materialModal = require("../models/materialModal");
 const chapterModel = require("../models/chapterModal");
 const subjectModel = require("../models/subjectModel");
 const classModel = require("../models/classModel");
-const { uploadFileStream } = require("../services/storage.service");
+const { uploadFileStream, deleteFile } = require("../services/storage.service");
 const geminiService = require("../services/gemini.service");
 const redis = require("../db/redis");
 const {
@@ -210,6 +210,9 @@ const deleteMaterial = async (req, res) => {
     if (!material) {
       return res.status(404).json({ message: "Material not found or unauthorized" });
     }
+
+    // S3 bucket se bhi file clean up karein
+    await deleteFile(material.fileUrl);
 
 
     if (material.subjectId && material.chapterId) {
