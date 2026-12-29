@@ -1,7 +1,6 @@
 import React from 'react'
 import FeatureCard from './FeatureCard'
 import { BookOpen, Zap, FilePenLine, CircleQuestionMark } from 'lucide-react'
-import { Translate } from '@boxicons/react'
 const Feature = () => {
     const Cardarr = [
         {
