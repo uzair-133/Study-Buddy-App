@@ -27,7 +27,6 @@ import {
 } from "lucide-react-native";
 import api from "../../api/axios";
 import TopBar from "../../components/TopBar";
-import FadeInView from "../../components/FadeInView";
 import { useResponsive } from "../../utils/responsive";
 import { COLORS, FONTS, FONT_SIZE, RADIUS, SHADOWS, SPACING, fs } from "../../constants/theme";
 
@@ -280,11 +279,9 @@ export default function SearchScreen({ navigation, route }) {
                   <Text style={styles.sectionLabel}>SUBJECTS ({subjectsList.length})</Text>
                 </View>
                 <View style={[styles.grid, isTablet && styles.gridTablet]}>
-                  {subjectsList.map((s, idx) => (
-                    <FadeInView
+                  {subjectsList.map((s) => (
+                    <View
                       key={s._id}
-                      delay={Math.min(idx * 50, 200)}
-                      distance={12}
                       style={isTablet ? styles.gridHalf : undefined}
                     >
                       <TouchableOpacity
@@ -318,7 +315,7 @@ export default function SearchScreen({ navigation, route }) {
                           <ArrowRight size={14} color={COLORS.violet} />
                         </View>
                       </TouchableOpacity>
-                    </FadeInView>
+                    </View>
                   ))}
                 </View>
               </View>
@@ -332,14 +329,12 @@ export default function SearchScreen({ navigation, route }) {
                   <Text style={styles.sectionLabel}>CHAPTERS ({chaptersList.length})</Text>
                 </View>
                 <View style={[styles.grid, isTablet && styles.gridTablet]}>
-                  {chaptersList.map((chap, idx) => {
+                  {chaptersList.map((chap) => {
                     const parentSubjectId = chap.subjectId?._id || chap.subjectId;
                     const parentSubjectTitle = chap.subjectId?.title || "Subject";
                     return (
-                      <FadeInView
+                      <View
                         key={chap._id}
-                        delay={Math.min(idx * 50, 200)}
-                        distance={12}
                         style={isTablet ? styles.gridHalf : undefined}
                       >
                         <TouchableOpacity
@@ -372,7 +367,7 @@ export default function SearchScreen({ navigation, route }) {
                             <ArrowRight size={14} color={COLORS.violet} />
                           </View>
                         </TouchableOpacity>
-                      </FadeInView>
+                      </View>
                     );
                   })}
                 </View>
@@ -387,16 +382,14 @@ export default function SearchScreen({ navigation, route }) {
                   <Text style={styles.sectionLabel}>FILES & NOTES ({materialsList.length})</Text>
                 </View>
                 <View style={[styles.grid, isTablet && styles.gridTablet]}>
-                  {materialsList.map((mat, idx) => {
+                  {materialsList.map((mat) => {
                     const badge = getCategoryBadge(mat.category);
                     const BadgeIcon = badge.icon;
                     const subjectTitle = mat.subjectId?.title;
                     const chapterTitle = mat.chapterId?.title;
                     return (
-                      <FadeInView
+                      <View
                         key={mat._id}
-                        delay={Math.min(idx * 50, 200)}
-                        distance={12}
                         style={isTablet ? styles.gridHalf : undefined}
                       >
                         <View style={styles.resultCard}>
@@ -464,7 +457,7 @@ export default function SearchScreen({ navigation, route }) {
                             ) : null}
                           </View>
                         </View>
-                      </FadeInView>
+                      </View>
                     );
                   })}
                 </View>

@@ -14,7 +14,6 @@ import { useFocusEffect } from "@react-navigation/native";
 import { BookOpen, Calendar, Circle, CircleCheck, Clock, Plus, Trash2 } from "lucide-react-native";
 import api from "../../api/axios";
 import TopBar from "../../components/TopBar";
-import FadeInView from "../../components/FadeInView";
 import PressableScale from "../../components/PressableScale";
 import StudyPlannerModal from "../../components/StudyPlannerModal";
 import { useResponsive } from "../../utils/responsive";
@@ -204,11 +203,9 @@ export default function PlannerScreen({ navigation, route }) {
           </View>
         ) : (
           <View style={[styles.taskGrid, isTablet && styles.taskGridTablet]}>
-            {tasks.map((t, index) => (
-              <FadeInView
+            {tasks.map((t) => (
+              <View
                 key={t._id}
-                delay={Math.min(index * 50, 220)}
-                distance={14}
                 style={isTablet ? styles.taskHalf : undefined}
               >
                 <View style={[styles.taskCard, t.isCompleted && styles.taskCardDone]}>
@@ -252,7 +249,7 @@ export default function PlannerScreen({ navigation, route }) {
                     </View>
                   </View>
                 </View>
-              </FadeInView>
+              </View>
             ))}
           </View>
         )}

@@ -1,9 +1,9 @@
 import React, { useEffect, useRef } from "react";
 import { Animated, Easing } from "react-native";
 
-// React Native equivalent of Web AOS (duration: 700, ease-out-cubic).
-// - `visible`: animate only once it becomes true (scroll reveal)
-// - `trigger`: any changing value (e.g. screen focus count) replays the animation
+// React Native 1-to-1 equivalent of Web AOS (duration: 700, once: true, easing: ease-out-cubic).
+// - `visible`: animates once it becomes true (scroll reveal)
+// - `trigger`: changing value (e.g. screen focus count) replays the animation cleanly
 export default function FadeInView({
   children,
   visible = true,
@@ -11,7 +11,7 @@ export default function FadeInView({
   delay = 0,
   duration = 700,
   direction = "up", // "up" | "down" | "left" | "right" | "none"
-  distance = 34,
+  distance = 44,
   style,
 }) {
   const startOffset =
@@ -21,6 +21,7 @@ export default function FadeInView({
   const translate = useRef(new Animated.Value(startOffset)).current;
   const lastTrigger = useRef(undefined);
   const hasAnimated = useRef(false);
+  const runningAnim = useRef(null);
 
   useEffect(() => {
     if (!visible) return;
@@ -31,10 +32,11 @@ export default function FadeInView({
     lastTrigger.current = trigger;
     hasAnimated.current = true;
 
+    runningAnim.current?.stop();
     opacity.setValue(0);
     translate.setValue(startOffset);
 
-    Animated.parallel([
+    const anim = Animated.parallel([
       Animated.timing(opacity, {
         toValue: 1,
         duration,
@@ -49,7 +51,10 @@ export default function FadeInView({
         easing: Easing.out(Easing.cubic),
         useNativeDriver: true,
       }),
-    ]).start();
+    ]);
+
+    runningAnim.current = anim;
+    anim.start();
   }, [visible, trigger, delay, duration, startOffset, opacity, translate]);
 
   const transform =
@@ -59,5 +64,14 @@ export default function FadeInView({
       ? [{ translateX: translate }]
       : [];
 
-  return <Animated.View style={[style, { opacity, transform }]}>{children}</Animated.View>;
+  return (
+    <Animated.View
+      collapsable={false}
+      needsOffscreenAlphaCompositing
+      renderToHardwareTextureAndroid
+      style={[style, { opacity, transform }]}
+    >
+      {children}
+    </Animated.View>
+  );
 }

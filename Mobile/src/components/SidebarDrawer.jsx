@@ -67,7 +67,7 @@ export default function SidebarDrawer({ visible, onClose, navigation, activeRout
     { label: isTeacher ? "My Classes" : "Joined Classes", route: "Classes", icon: Users },
     { label: "Study Planner", route: "Planner", icon: Calendar },
     { label: "Quiz Generator", route: "AI Quiz", icon: CircleQuestionMark },
-    { label: "Smart Prep", route: "AI Quiz", icon: Zap, key: "smart-prep" },
+    { label: "Smart Prep", route: "SmartPrep", icon: Zap },
     { label: "Search", route: "Search", icon: Search },
   ];
 
@@ -76,6 +76,8 @@ export default function SidebarDrawer({ visible, onClose, navigation, activeRout
     if (navigation && route) {
       if (route === "Subjects") {
         navigation.navigate("Subjects", { screen: "SubjectsList" });
+      } else if (route === "Classes") {
+        navigation.navigate("Classes", { screen: "ClassesList" });
       } else {
         navigation.navigate(route);
       }
@@ -103,9 +105,14 @@ export default function SidebarDrawer({ visible, onClose, navigation, activeRout
           style={[styles.drawer, { width: drawerWidth, transform: [{ translateX: slideX }] }]}
         >
           <SafeAreaView style={styles.drawerSafe} edges={["top", "bottom"]}>
-            {/* Header matching StudentSideBar (text-lg font-display font-semibold) */}
+            {/* Header matching Landing brand logo + StudentSideBar */}
             <View style={styles.header}>
-              <Text style={styles.brand}>StowRack Study</Text>
+              <View style={styles.logoRow}>
+                <View style={styles.logoBadge}>
+                  <BookOpen size={15} color={COLORS.paperRaised} />
+                </View>
+                <Text style={styles.brand}>StowRack Study</Text>
+              </View>
               <TouchableOpacity onPress={onClose} style={styles.closeBtn} activeOpacity={0.7}>
                 <X size={18} color={COLORS.inkSoft} />
               </TouchableOpacity>
@@ -204,6 +211,16 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     borderBottomWidth: 1,
     borderBottomColor: "#F3F4F6",
+  },
+  logoRow: { flexDirection: "row", alignItems: "center", gap: 8 },
+  logoBadge: {
+    width: 28,
+    height: 28,
+    borderRadius: 10,
+    backgroundColor: COLORS.violet,
+    alignItems: "center",
+    justifyContent: "center",
+    ...SHADOWS.xs,
   },
   brand: { fontFamily: FONTS.display, fontSize: fs(17), color: COLORS.ink },
   closeBtn: { padding: 4 },

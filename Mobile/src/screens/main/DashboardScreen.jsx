@@ -29,7 +29,6 @@ import {
 import api from "../../api/axios";
 import { useAuth } from "../../context/AuthContext";
 import TopBar from "../../components/TopBar";
-import FadeInView from "../../components/FadeInView";
 import QuizGeneratorCard from "../../components/QuizGeneratorCard";
 import QuizPerformanceCard from "../../components/QuizPerformanceCard";
 import { useResponsive } from "../../utils/responsive";
@@ -282,30 +281,28 @@ export default function DashboardScreen({ navigation }) {
         </View>
 
         {/* Exact StatsCard.jsx Responsive Grid (1 col <480px matching web screenshot, 2x2 >=480px, 4 col tablet) */}
-        <FadeInView delay={60}>
-          <View style={styles.statsGrid}>
-            {statCards.map((card) => {
-              const Icon = card.icon;
-              return (
-                <View
-                  key={card.label}
-                  style={[
-                    styles.statCard,
-                    { width: isTablet ? "23.5%" : width >= 480 ? "48%" : "100%" },
-                  ]}
-                >
-                  <View style={{ flex: 1 }}>
-                    <Text style={styles.statNum}>{loading ? "—" : card.value}</Text>
-                    <Text style={styles.statLabel} numberOfLines={1}>{card.label}</Text>
-                  </View>
-                  <View style={[styles.statIconBox, { backgroundColor: card.bg }]}>
-                    <Icon size={19} color={card.color} />
-                  </View>
+        <View style={styles.statsGrid}>
+          {statCards.map((card) => {
+            const Icon = card.icon;
+            return (
+              <View
+                key={card.label}
+                style={[
+                  styles.statCard,
+                  { width: isTablet ? "23.5%" : width >= 480 ? "48%" : "100%" },
+                ]}
+              >
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.statNum}>{loading ? "—" : card.value}</Text>
+                  <Text style={styles.statLabel} numberOfLines={1}>{card.label}</Text>
                 </View>
-              );
-            })}
-          </View>
-        </FadeInView>
+                <View style={[styles.statIconBox, { backgroundColor: card.bg }]}>
+                  <Icon size={19} color={card.color} />
+                </View>
+              </View>
+            );
+          })}
+        </View>
 
         {/* Exact MainBento.jsx — Your Subjects */}
         <View style={styles.sectionHeader}>
@@ -366,13 +363,10 @@ export default function DashboardScreen({ navigation }) {
         )}
 
         {/* Exact MainBento.jsx — AI Quiz Generator Card (Screenshot 1) */}
-        <FadeInView delay={120} distance={16}>
-          <QuizGeneratorCard navigation={navigation} refreshTrigger={refreshTick} />
-        </FadeInView>
+        <QuizGeneratorCard navigation={navigation} refreshTrigger={refreshTick} />
 
         {/* Exact YourStudyPlanner.jsx Bento Card */}
-        <FadeInView delay={160} distance={16}>
-          <View style={styles.plannerCard}>
+        <View style={styles.plannerCard}>
           <View style={styles.plannerHeader}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
               <View style={styles.plannerIcon}>
@@ -420,16 +414,14 @@ export default function DashboardScreen({ navigation }) {
             <Plus size={15} color={COLORS.violet} />
             <Text style={styles.addTaskText}>Add Study Task</Text>
           </TouchableOpacity>
-          </View>
-        </FadeInView>
+        </View>
 
         {/* Exact YourExamPrep.jsx Smart Prep Card */}
-        <FadeInView delay={200} distance={16}>
-          <TouchableOpacity
-            style={styles.smartPrepCard}
-            activeOpacity={0.92}
-            onPress={() => navigation.navigate("AI Quiz")}
-          >
+        <TouchableOpacity
+          style={styles.smartPrepCard}
+          activeOpacity={0.92}
+          onPress={() => navigation.navigate("SmartPrep")}
+        >
           <View style={styles.decorCoral} />
           <View style={styles.decorWhite} />
 
@@ -445,14 +437,11 @@ export default function DashboardScreen({ navigation }) {
             <Text style={styles.smartCtaText}>Start Smart Prep</Text>
             <ArrowRight size={14} color={COLORS.violet} />
           </View>
-          </TouchableOpacity>
-        </FadeInView>
+        </TouchableOpacity>
 
         {/* Exact QuizPerformanceCard.jsx (Screenshot 2) */}
         {!isTeacher ? (
-          <FadeInView delay={240} distance={16}>
-            <QuizPerformanceCard refreshTrigger={refreshTick} />
-          </FadeInView>
+          <QuizPerformanceCard refreshTrigger={refreshTick} />
         ) : null}
       </ScrollView>
     </SafeAreaView>

@@ -13,7 +13,6 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { ArrowLeft, BookOpen, EllipsisVertical, Plus, Trash2 } from "lucide-react-native";
 import api from "../../api/axios";
 import TopBar from "../../components/TopBar";
-import FadeInView from "../../components/FadeInView";
 import PressableScale from "../../components/PressableScale";
 import AddChapterModal from "../../components/AddChapterModal";
 import { useResponsive } from "../../utils/responsive";
@@ -225,11 +224,9 @@ export default function SubjectDetailScreen({ route, navigation }) {
           </View>
         ) : (
           <View style={[styles.grid, isTablet && styles.gridTablet]}>
-            {chapters.map((chapter, index) => (
-              <FadeInView
+            {chapters.map((chapter) => (
+              <View
                 key={chapter._id}
-                delay={Math.min(index * 60, 240)}
-                distance={14}
                 style={isTablet ? styles.gridHalf : undefined}
               >
                 <ChapterCardItem
@@ -245,7 +242,7 @@ export default function SubjectDetailScreen({ route, navigation }) {
                   }
                   onDelete={handleDeleteChapter}
                 />
-              </FadeInView>
+              </View>
             ))}
           </View>
         )}

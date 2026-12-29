@@ -10,7 +10,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
-import { ArrowRight, ChevronDown, Sparkles, X } from "lucide-react-native";
+import { ArrowRight, ChevronDown, History, Sparkles, X } from "lucide-react-native";
 import api from "../api/axios";
 import { COLORS, FONTS, RADIUS, SHADOWS, fs } from "../constants/theme";
 
@@ -43,6 +43,7 @@ export default function QuizGeneratorCard({ navigation, refreshTrigger = 0 }) {
   const [questionCount, setQuestionCount] = useState(QUESTION_COUNTS[1]); // 10 Qs
   const [loadingChapters, setLoadingChapters] = useState(false);
   const [generating, setGenerating] = useState(false);
+  const [recentQuizzes, setRecentQuizzes] = useState([]);
 
   // Clean bottom picker modal
   const [picker, setPicker] = useState(null); // { title, options, onSelect }
@@ -53,6 +54,13 @@ export default function QuizGeneratorCard({ navigation, refreshTrigger = 0 }) {
       .then((res) => {
         const list = res.data?.subject || res.data?.subjects || [];
         setSubjects(Array.isArray(list) ? list : []);
+      })
+      .catch(() => {});
+
+    api
+      .get("/api/quiz/history")
+      .then((res) => {
+        setRecentQuizzes((res.data?.quizzes || []).slice(0, 3));
       })
       .catch(() => {});
   }, [refreshTrigger]);
@@ -84,18 +92,32 @@ export default function QuizGeneratorCard({ navigation, refreshTrigger = 0 }) {
     setGenerating(true);
     try {
       const endpoint = chosenMode === "flashcards" ? "/api/quiz/flashcards" : "/api/quiz/generate";
-      const res = await api.post(endpoint, {
-        subjectId: selectedSubject._id,
-        chapterId: selectedChapter?._id || undefined,
-        topic: selectedChapter?.title || selectedSubject.title,
-        difficulty: difficulty.value,
-        numQuestions: questionCount.value,
-        mode: chosenMode,
-      });
-      navigation.navigate("AI Quiz", {
-        generatedQuiz: res.data?.quiz || res.data,
-        topic: selectedChapter?.title || selectedSubject.title,
-      });
+      const res = await api.post(
+        endpoint,
+        {
+          subjectId: selectedSubject._id,
+          chapterId: selectedChapter?._id || undefined,
+          difficulty: difficulty.value,
+          questionCount: questionCount.value,
+          mode: chosenMode,
+        },
+        { timeout: 60000 }
+      );
+      if (chosenMode === "flashcards") {
+        navigation.navigate("AI Quiz", {
+          initialFlashcards: res.data,
+          preselectedSubject: selectedSubject._id,
+          preselectedChapter: selectedChapter?._id || "",
+          preselectedMode: "flashcards",
+        });
+      } else {
+        navigation.navigate("AI Quiz", {
+          initialQuiz: res.data?.quiz || res.data,
+          preselectedSubject: selectedSubject._id,
+          preselectedChapter: selectedChapter?._id || "",
+          preselectedMode: chosenMode,
+        });
+      }
     } catch (err) {
       Alert.alert("AI Quiz Error", err.response?.data?.message || "Could not generate quiz.");
     } finally {
@@ -231,10 +253,65 @@ export default function QuizGeneratorCard({ navigation, refreshTrigger = 0 }) {
         ) : (
           <>
             <Sparkles size={16} color={COLORS.paperRaised} />
-            <Text style={styles.generateText}>Generate Quiz Now</Text>
+            <Text style={styles.generateText}>
+              {mode?.value === "flashcards" ? "Generate Flashcards" : "Generate Quiz Now"}
+            </Text>
           </>
         )}
       </TouchableOpacity>
+
+      {/* Recent Quizzes List matching Frontend/src/Components/dashboard/student/YourQuiz.jsx */}
+      <View style={styles.recentWrap}>
+        <View style={styles.recentHeader}>
+          <History size={14} color={COLORS.violet} />
+          <Text style={styles.recentTitle}>Recent Quizzes</Text>
+        </View>
+
+        {recentQuizzes.length === 0 ? (
+          <Text style={styles.recentEmpty}>No quizzes taken yet.</Text>
+        ) : (
+          <View style={styles.recentList}>
+            {recentQuizzes.map((quiz) => {
+              const diffLabel = quiz.difficulty
+                ? quiz.difficulty.charAt(0).toUpperCase() + quiz.difficulty.slice(1)
+                : "Medium";
+              const rightLabel =
+                quiz.mode === "mcq" && quiz.status === "completed"
+                  ? `${quiz.score}/${quiz.totalQuestions}`
+                  : diffLabel;
+
+              return (
+                <TouchableOpacity
+                  key={quiz._id}
+                  style={styles.recentRow}
+                  activeOpacity={0.8}
+                  onPress={() =>
+                    navigation.navigate("AI Quiz", {
+                      openQuizId: quiz._id,
+                      _ts: Date.now(),
+                    })
+                  }
+                >
+                  <View style={styles.recentLeft}>
+                    <View style={styles.modeBadge}>
+                      <Text style={styles.modeBadgeText}>
+                        {quiz.mode === "mcq" ? "MCQ" : "QUESTIONS"}
+                      </Text>
+                    </View>
+                    <Text style={styles.recentName} numberOfLines={1}>
+                      {quiz.chapterName || quiz.subjectName || "Custom Quiz"}
+                    </Text>
+                  </View>
+
+                  <View style={styles.diffBadge}>
+                    <Text style={styles.diffBadgeText}>{rightLabel}</Text>
+                  </View>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+        )}
+      </View>
 
       {/* Clean Picker Modal */}
       <Modal
@@ -333,6 +410,74 @@ const styles = StyleSheet.create({
     ...SHADOWS.sm,
   },
   generateText: { fontFamily: FONTS.sansSemi, fontSize: fs(13), color: COLORS.paperRaised },
+  recentWrap: {
+    marginTop: 18,
+    paddingTop: 14,
+    borderTopWidth: 1,
+    borderTopColor: COLORS.line,
+  },
+  recentHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    marginBottom: 10,
+  },
+  recentTitle: {
+    fontFamily: FONTS.sansBold,
+    fontSize: fs(12),
+    color: COLORS.inkSoft,
+  },
+  recentEmpty: {
+    fontFamily: FONTS.sans,
+    fontSize: fs(12),
+    color: COLORS.inkSoft,
+    fontStyle: "italic",
+  },
+  recentList: { gap: 8 },
+  recentRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 8,
+    backgroundColor: COLORS.paper,
+    borderRadius: RADIUS.sm,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+  },
+  recentLeft: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    flex: 1,
+  },
+  modeBadge: {
+    backgroundColor: COLORS.paperRaised,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 6,
+  },
+  modeBadgeText: {
+    fontFamily: FONTS.sansBold,
+    fontSize: fs(10),
+    color: COLORS.violet,
+  },
+  recentName: {
+    flex: 1,
+    fontFamily: FONTS.sansSemi,
+    fontSize: fs(12.5),
+    color: COLORS.ink,
+  },
+  diffBadge: {
+    backgroundColor: COLORS.paperRaised,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 6,
+  },
+  diffBadgeText: {
+    fontFamily: FONTS.sansSemi,
+    fontSize: fs(11),
+    color: COLORS.inkSoft,
+  },
   modalBackdrop: {
     flex: 1,
     backgroundColor: "rgba(36, 27, 58, 0.4)",

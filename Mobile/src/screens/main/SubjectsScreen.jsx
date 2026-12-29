@@ -14,7 +14,6 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { EllipsisVertical, Plus, Trash2 } from "lucide-react-native";
 import api from "../../api/axios";
 import TopBar from "../../components/TopBar";
-import FadeInView from "../../components/FadeInView";
 import PressableScale from "../../components/PressableScale";
 import AddSubjectModal from "../../components/AddSubjectModal";
 import { useResponsive } from "../../utils/responsive";
@@ -204,11 +203,9 @@ export default function SubjectsScreen({ navigation }) {
           <Text style={styles.errorText}>{error}</Text>
         ) : (
           <View style={[styles.grid, isTablet && styles.gridTablet]}>
-            {subjects.map((subject, index) => (
-              <FadeInView
+            {subjects.map((subject) => (
+              <View
                 key={subject._id}
-                delay={Math.min(index * 60, 240)}
-                distance={14}
                 style={isTablet ? styles.gridHalf : undefined}
               >
                 <SubjectCardItem
@@ -222,7 +219,7 @@ export default function SubjectsScreen({ navigation }) {
                   }
                   onDelete={handleDelete}
                 />
-              </FadeInView>
+              </View>
             ))}
           </View>
         )}

@@ -96,7 +96,7 @@ export default function SignUpScreen({ navigation }) {
           showsVerticalScrollIndicator={false}
         >
           <View style={[styles.main, { maxWidth: 440 + horizontalPadding * 2, paddingHorizontal: horizontalPadding }]}>
-            <FadeInView trigger={replay} duration={700} distance={34}>
+            <FadeInView trigger={replay} delay={70} duration={700} distance={44}>
               <Text style={styles.brand}>StowRack Study</Text>
 
               <View style={styles.card}>

@@ -29,7 +29,6 @@ import {
 } from "lucide-react-native";
 import api from "../../api/axios";
 import TopBar from "../../components/TopBar";
-import FadeInView from "../../components/FadeInView";
 import PressableScale from "../../components/PressableScale";
 import UploadMaterialModal from "../../components/UploadMaterialModal";
 import { useResponsive } from "../../utils/responsive";
@@ -254,8 +253,7 @@ export default function ChapterDetailScreen({ route, navigation }) {
 
         {/* Full AI File Summary Card (1-to-1 match of StudentChapterDetail.jsx) */}
         {summary ? (
-          <FadeInView duration={450} distance={16}>
-            <View style={styles.summaryCard}>
+          <View style={styles.summaryCard}>
               <View style={styles.summaryHeader}>
                 <View style={{ flexDirection: "row", alignItems: "center", gap: 10, flex: 1 }}>
                   <View style={styles.summaryIcon}>
@@ -315,8 +313,7 @@ export default function ChapterDetailScreen({ route, navigation }) {
                   ))}
                 </View>
               ) : null}
-            </View>
-          </FadeInView>
+          </View>
         ) : null}
 
         {/* Loading / Error */}

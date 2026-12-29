@@ -22,8 +22,11 @@ export const authStyles = StyleSheet.create({
     borderWidth: 1,
     borderColor: COLORS.line,
     padding: 22,
-    ...SHADOWS.lg,
+    shadowColor: COLORS.violet,
+    shadowOffset: { width: 0, height: 10 },
     shadowOpacity: 0.06,
+    shadowRadius: 15,
+    elevation: 0,
   },
   heading: { fontFamily: FONTS.display, fontSize: fs(21), color: COLORS.ink },
   subheading: {
@@ -56,7 +59,6 @@ export const authStyles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     gap: 8,
-    ...SHADOWS.sm,
   },
   primaryBtnText: { fontFamily: FONTS.sansSemi, fontSize: 14, color: COLORS.paperRaised },
   switchRow: {
@@ -77,7 +79,7 @@ export const authStyles = StyleSheet.create({
     borderColor: "rgba(220, 213, 240, 0.6)",
   },
   roleBtn: { flex: 1, paddingVertical: 8, paddingHorizontal: 12, borderRadius: 8, alignItems: "center" },
-  roleBtnActive: { backgroundColor: COLORS.violet, ...SHADOWS.xs },
+  roleBtnActive: { backgroundColor: COLORS.violet },
   roleText: { fontFamily: FONTS.sansSemi, fontSize: FONT_SIZE.sm, color: COLORS.inkSoft },
   roleTextActive: { color: COLORS.paperRaised },
 });

@@ -20,13 +20,16 @@ import SubjectsScreen from "../screens/main/SubjectsScreen";
 import SubjectDetailScreen from "../screens/main/SubjectDetailScreen";
 import ChapterDetailScreen from "../screens/main/ChapterDetailScreen";
 import ClassesScreen from "../screens/main/ClassesScreen";
+import ClassDetailScreen from "../screens/main/ClassDetailScreen";
 import QuizScreen from "../screens/main/QuizScreen";
 import PlannerScreen from "../screens/main/PlannerScreen";
 import ProfileScreen from "../screens/main/ProfileScreen";
 import SearchScreen from "../screens/main/SearchScreen";
+import SmartPrepScreen from "../screens/main/SmartPrepScreen";
 
 const AuthStack = createNativeStackNavigator();
 const SubjectsStackNav = createNativeStackNavigator();
+const ClassesStackNav = createNativeStackNavigator();
 const Tab = createBottomTabNavigator();
 
 const VISIBLE_TABS = [
@@ -110,6 +113,15 @@ function SubjectsStack() {
   );
 }
 
+function ClassesStack() {
+  return (
+    <ClassesStackNav.Navigator screenOptions={{ headerShown: false }}>
+      <ClassesStackNav.Screen name="ClassesList" component={ClassesScreen} />
+      <ClassesStackNav.Screen name="ClassDetail" component={ClassDetailScreen} />
+    </ClassesStackNav.Navigator>
+  );
+}
+
 function MainTabs() {
   return (
     <Tab.Navigator
@@ -121,7 +133,8 @@ function MainTabs() {
       <Tab.Screen name="AI Quiz" component={QuizScreen} />
       <Tab.Screen name="Planner" component={PlannerScreen} />
       {/* Accessible via Sidebar Drawer */}
-      <Tab.Screen name="Classes" component={ClassesScreen} />
+      <Tab.Screen name="Classes" component={ClassesStack} />
+      <Tab.Screen name="SmartPrep" component={SmartPrepScreen} />
       <Tab.Screen name="Search" component={SearchScreen} />
       <Tab.Screen name="Profile" component={ProfileScreen} />
     </Tab.Navigator>
@@ -144,7 +157,10 @@ export default function AppNavigator() {
       {user ? (
         <MainTabs />
       ) : (
-        <AuthStack.Navigator initialRouteName="Landing" screenOptions={{ headerShown: false }}>
+        <AuthStack.Navigator
+          initialRouteName="Landing"
+          screenOptions={{ headerShown: false, animation: "none" }}
+        >
           <AuthStack.Screen name="Landing" component={LandingScreen} />
           <AuthStack.Screen name="Login" component={LoginScreen} />
           <AuthStack.Screen name="SignUp" component={SignUpScreen} />
