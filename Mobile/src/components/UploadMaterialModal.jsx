@@ -113,20 +113,36 @@ export default function UploadMaterialModal({
     setLoading(true);
     setError("");
     try {
-      const formData = new FormData();
-      formData.append("file", {
-        uri: file.uri,
-        name: file.name || "material.pdf",
-        type: file.mimeType || "application/pdf",
-      });
-      formData.append("fileName", fileName.trim() || file.name || "Material");
-      formData.append("category", category);
-      formData.append("chapterId", chapterId);
-      formData.append("subjectId", subjectId);
+      const displayTitle = fileName.trim() || file.name || "Material";
+      const mimeType = file.mimeType || "application/pdf";
 
-      const res = await api.post("/api/material/uploadMaterial", formData, {
-        headers: { "Content-Type": "multipart/form-data" },
-        timeout: 60000,
+      // 1. Get short-lived AWS S3 Presigned PUT URL from backend
+      const presignRes = await api.post("/api/material/presign", {
+        fileName: file.name || "material.pdf",
+        contentType: mimeType,
+        fileSize: file.size || 0,
+      });
+      const { uploadUrl, fileUrl, contentType } = presignRes.data;
+
+      // 2. Read local file as blob & upload DIRECTLY to AWS S3 (bypasses Vercel 4.5MB limit!)
+      const localRes = await fetch(file.uri);
+      const blob = await localRes.blob();
+      const s3Res = await fetch(uploadUrl, {
+        method: "PUT",
+        headers: { "Content-Type": contentType || mimeType },
+        body: blob,
+      });
+      if (!s3Res.ok) {
+        throw new Error("Direct upload to cloud storage failed. Please try again.");
+      }
+
+      // 3. Save metadata + S3 fileUrl in MongoDB
+      const res = await api.post("/api/material/uploadMaterial", {
+        fileUrl,
+        fileName: displayTitle,
+        category,
+        chapterId,
+        subjectId,
       });
 
       setFile(null);
@@ -134,7 +150,11 @@ export default function UploadMaterialModal({
       setDropdownOpen(false);
       if (onMaterialUploaded) onMaterialUploaded(res.data?.material);
     } catch (err) {
-      setError(err.response?.data?.message || "Failed to upload material. Please try again.");
+      setError(
+        err.response?.data?.message ||
+          err.message ||
+          "Failed to upload material. Please try again."
+      );
     } finally {
       setLoading(false);
     }

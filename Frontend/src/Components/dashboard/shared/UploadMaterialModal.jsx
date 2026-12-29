@@ -55,17 +55,33 @@ const UploadMaterialModal = ({
     setError("");
 
     try {
-      const formData = new FormData();
-      formData.append("file", file);
-      formData.append("fileName", fileName || file.name);
-      formData.append("category", category);
-      formData.append("chapterId", chapterId);
-      formData.append("subjectId", subjectId);
+      const displayTitle = fileName.trim() || file.name;
 
-      const res = await api.post("/api/material/uploadMaterial", formData, {
-        headers: {
-          "Content-Type": "multipart/form-data",
-        },
+      // 1. Get short-lived AWS S3 Presigned PUT URL from backend
+      const presignRes = await api.post("/api/material/presign", {
+        fileName: file.name,
+        contentType: file.type || "application/octet-stream",
+        fileSize: file.size,
+      });
+      const { uploadUrl, fileUrl, contentType } = presignRes.data;
+
+      // 2. Upload file DIRECTLY from browser to AWS S3 (bypasses Vercel 4.5MB limit!)
+      const s3Res = await fetch(uploadUrl, {
+        method: "PUT",
+        headers: { "Content-Type": contentType || file.type || "application/octet-stream" },
+        body: file,
+      });
+      if (!s3Res.ok) {
+        throw new Error("Direct upload to cloud storage failed. Please try again.");
+      }
+
+      // 3. Save metadata + S3 fileUrl in MongoDB
+      const res = await api.post("/api/material/uploadMaterial", {
+        fileUrl,
+        fileName: displayTitle,
+        category,
+        chapterId,
+        subjectId,
       });
 
       if (onMaterialUploaded && res.data.material) {
@@ -76,6 +92,7 @@ const UploadMaterialModal = ({
       console.error("Upload Error:", err);
       setError(
         err.response?.data?.message ||
+          err.message ||
           "Failed to upload material. Please try again.",
       );
     } finally {

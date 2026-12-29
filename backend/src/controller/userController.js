@@ -10,7 +10,7 @@ const updateProfile = async (req, res) => {
       return res.status(400).json({ message: "Please select an image file" });
     }
 
-    // File ko ImageKit par upload karein (direct buffer pass kar ke memory bachat)
+    // File ko AWS S3 par upload karein (direct buffer pass kar ke memory bachat)
     const result = await uploadFile(
       file.buffer,
       file.originalname || "avatar.jpg",

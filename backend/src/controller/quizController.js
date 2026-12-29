@@ -54,7 +54,7 @@ const generateQuiz = async (req, res) => {
     let mimeType = uploadedFile ? uploadedFile.mimetype : null;
     if (uploadedFile && !chapterName) chapterName = uploadedFile.originalname;
 
-    // 3. Agar direct file upload na ho to selected Material ya Chapter ki saved PDF ImageKit se fetch karein
+    // 3. Agar direct file upload na ho to selected Material ya Chapter ki saved PDF AWS S3 se fetch karein
     if (!fileBuffer && (materialId || chapterId)) {
       try {
         const chapterMaterial = await materialModel
@@ -611,8 +611,7 @@ const generateFlashcards = async (req, res) => {
 
     const textContent =
       content ||
-      `Generate study flashcards about ${subjectName || "General Topic"} ${
-        chapterName ? "- " + chapterName : ""
+      `Generate study flashcards about ${subjectName || "General Topic"} ${chapterName ? "- " + chapterName : ""
       }. Focus on core concepts and definitions.`;
 
     const flashcards = await geminiService.generateFlashcardsContent({

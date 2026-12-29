@@ -1,6 +1,7 @@
 const express = require("express");
 const router = express.Router();
 const {
+  getPresignedUploadUrl,
   uploadMaterial,
   getMaterial,
   deleteMaterial,
@@ -62,8 +63,21 @@ const uploadMiddleware = (req, res, next) => {
   });
 };
 
-//  POST /api/material/uploadMaterial
-router.post("/uploadMaterial", authMiddleware.authStudent, uploadMiddleware, uploadMaterial);
+// POST /api/material/presign (Direct Browser/Mobile -> AWS S3 Presigned PUT URL)
+router.post("/presign", authMiddleware.authStudent, getPresignedUploadUrl);
+
+// POST /api/material/uploadMaterial (accepts JSON { fileUrl } after direct S3 PUT, or legacy multipart)
+router.post(
+  "/uploadMaterial",
+  authMiddleware.authStudent,
+  (req, res, next) => {
+    if (req.is("multipart/form-data")) {
+      return uploadMiddleware(req, res, next);
+    }
+    next();
+  },
+  uploadMaterial
+);
 
 // GET /api/material/materials
 router.get("/materials", authMiddleware.authStudent, getMaterial);
